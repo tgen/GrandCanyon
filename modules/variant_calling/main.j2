@@ -15,6 +15,7 @@
 
 {# long-read snv callers #}
 {% from 'modules/variant_calling/snv_indel/trgt.j2' import trgt with context %}
+{% from 'modules/variant_calling/snv_indel/pbdv.j2' import pbdv with context %}
 
 {# joint snv variant callers #}
 {% from 'modules/variant_calling/snv_indel/deeptrio.j2' import deeptrio with context %}
@@ -100,6 +101,9 @@
     {% if sample.glprep in 'longread' %}
 
       {% if sample.rgpl in ('PACBIO') %}
+        {% if tasks[taskPrefix+"_variant_calling_snp_indel_caller_pbdv"]|default(false) %}
+          {{- pbdv(sample, aligner) }}
+        {% endif %}
         {% if tasks[taskPrefix+"_variant_calling_snp_indel_caller_trgt"]|default(false) %}
           {{- trgt(sample, aligner) }}
         {% endif %}

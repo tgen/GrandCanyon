@@ -1,0 +1,79 @@
+{%- macro pbdv(sample, aligner) %}
+
+{#
+# pbdv - PacBio pblab small-variant caller (pblab 20261021)
+# Reimplementation of DeepVariant 1.10.0 (PACBIO model) in C++/CUDA; BAM in, VCF and gVCF out.
+# Requires a GPU (compute capability 7.0+) - runs in the DEEPVARIANT GPU queue.
+# Documented input is the sorted pbweave BAM, but works from any aligned BAM.
+#
+## Usage (pblab docs)
+# pbdv run --device gpu --gpu-id 0 -j <threads> \
+#     --ref <reference.fasta> \
+#     --output-vcf <small.vcf> --output-gvcf <small.g.vcf> <aligned.bam>
+#}
+
+{%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
+{%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_variant_calls/pbdv/{{ sample.name }}_{{ aligner }}{% endset %}
+{%- set results_dir %}{{ sample.gltype }}/constitutional_variant_calls/pbdv/{{ sample.name }}_{{ aligner }}{% endset %}
+{%- set all_vcf %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.pbdv.all.vcf.gz{% endset %}
+{%- set all_gvcf %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.pbdv.all.g.vcf.gz{% endset %}
+{%- set pass_vcf %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.pbdv.pass.vcf.gz{% endset %}
+
+- name: pbdv_run_{{ sample.name }}_{{ aligner }}
+  tags: [{{ sample.gltype }}, constitutional, snp_indel_caller, pbdv, {{ sample.name }}]
+  reset: predecessors
+  input:
+    - {{ bam }}
+    - {{ bam }}.bai
+    - {{ constants.grandcanyon[reference].reference_fasta }}
+  output:
+    - {{ all_vcf }}
+    - {{ all_gvcf }}
+  cpus: 8
+  mem: 64G
+  walltime: "2:00:00"
+  queue_preset: "DEEPVARIANT"
+  container: {{ constants.tools.pbdv.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    mkdir -p {{ results_dir }}
+
+    pbdv run \
+      --device gpu \
+      -j 8 \
+      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --output-vcf {{ all_vcf }} \
+      --output-gvcf {{ all_gvcf }} \
+      {{ bam }}
+
+
+- name: pbdv_filter_variants_{{ sample.name }}_{{ aligner }}
+  tags: [{{ sample.gltype }}, constitutional, snp_indel_caller, pbdv, {{ sample.name }}]
+  input:
+    - {{ all_vcf }}
+  output:
+    - {{ all_vcf }}.tbi
+    - {{ pass_vcf }}
+    - {{ pass_vcf }}.tbi
+  cpus: 1
+  mem: 4G
+  walltime: "4:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.bcftools.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    bcftools index --tbi --force "{{ all_vcf }}"
+
+    bcftools view \
+      --include 'FILTER == "PASS"' \
+      --output-type z \
+      --output {{ pass_vcf }} \
+      {{ all_vcf }}
+
+    bcftools index --tbi --force {{ pass_vcf }}
+
+{% endmacro %}
