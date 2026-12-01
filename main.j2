@@ -55,6 +55,29 @@
         {{- prepare_bwa_index() }}
       {% endif %}
     {% endfor %}
+    {% from 'utilities/prepare_resources.j2' import prepare_pbalign_index with context %}
+    {% for task in tasks if task.endswith("alignment_dna_alignment_pbalign") and tasks[task] %}
+      {% if loop.last and constants.grandcanyon[reference].pbalign_index is not defined %}
+        {% set pbalign_index %}{{ constants.grandcanyon[reference].reference_fasta | dirname | dirname }}/tool_resources/pbalign/{{ constants.grandcanyon[reference].reference_fasta | basename }}.pai{% endset %}
+        {% do constants.grandcanyon[reference].update({'pbalign_index': pbalign_index}) %}
+        {{- prepare_pbalign_index() }}
+      {% endif %}
+    {% endfor %}
+    {% from 'utilities/prepare_resources.j2' import prepare_pbalign_contig_index with context %}
+    {% for task in tasks if task.endswith("assembly_pbalign_lift_route") and tasks[task] %}
+      {% if loop.last %}
+        {% if constants.grandcanyon[reference].pbalign_index is not defined %}
+          {% set pbalign_index %}{{ constants.grandcanyon[reference].reference_fasta | dirname | dirname }}/tool_resources/pbalign/{{ constants.grandcanyon[reference].reference_fasta | basename }}.pai{% endset %}
+          {% do constants.grandcanyon[reference].update({'pbalign_index': pbalign_index}) %}
+          {{- prepare_pbalign_index() }}
+        {% endif %}
+        {% if constants.grandcanyon[reference].pbalign_contig_index is not defined %}
+          {% set pbalign_contig_index %}{{ constants.grandcanyon[reference].reference_fasta | dirname | dirname }}/tool_resources/pbalign/{{ constants.grandcanyon[reference].reference_fasta | basename }}.contig.pai{% endset %}
+          {% do constants.grandcanyon[reference].update({'pbalign_contig_index': pbalign_contig_index}) %}
+          {{- prepare_pbalign_contig_index() }}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
     {% if constants.grandcanyon[reference].tool_resources is not defined
     or constants.grandcanyon[reference].tool_resources.ascat is not defined
     or constants.grandcanyon[reference].tool_resources.ascat.ascat_resources is not defined %}
@@ -167,17 +190,51 @@
     {% set bn = path | basename %}
     {% set gltype = file.glType | lower | replace("genomephased", "genome") %}
     {% set glprep = file.glPrep | lower %}
-    {% if 'sampleMergeKey' in file %}
-        {% set name = file.sampleMergeKey %}
-    {% else %}
-        {% set name = file.sampleName %}
-    {% endif %}
 
-    {% do file.update({'name': name}) %}
     {% do file.update({'basename': bn}) %}
     {% do file.update({'gltype': gltype}) %}
     {% do file.update({'glprep': glprep}) %}
     {% do file.update({'path': path}) %}
+
+    {# sampleMergeFields optionally overrides how data files are grouped into samples #}
+    {% set merge_fields = [] %}
+    {% if sampleMergeFields is defined and sampleMergeFields %}
+        {% if sampleMergeFields is mapping %}
+            {% if gltype in sampleMergeFields %}
+                {% set merge_fields = sampleMergeFields[gltype] %}
+            {% elif 'default' in sampleMergeFields %}
+                {% set merge_fields = sampleMergeFields['default'] %}
+            {% endif %}
+        {% else %}
+            {% set merge_fields = sampleMergeFields %}
+        {% endif %}
+    {% endif %}
+
+    {% if merge_fields and (merge_fields is string or merge_fields is mapping or merge_fields is not iterable) %}
+        {% set raise_msg %}sampleMergeFields must be a list of dataFiles field names, or a map of glType to such a list. Got: {{ merge_fields }}{% endset %}
+        {{ raise(raise_msg) }}
+    {% elif merge_fields %}
+        {% set name_parts = [] %}
+        {% for field in merge_fields %}
+            {% if field not in file %}
+                {% set raise_msg %}sampleMergeFields references unknown field "{{ field }}" for sampleName={{ file.sampleName | default('undefined') }}, rgid={{ file.rgid | default('undefined') }}, fastqPath={{ file.path }}{% endset %}
+                {{ raise(raise_msg) }}
+            {% elif file[field] is none or file[field] | string | trim == '' %}
+                {% set raise_msg %}sampleMergeFields field "{{ field }}" is empty for sampleName={{ file.sampleName | default('undefined') }}, rgid={{ file.rgid | default('undefined') }}, fastqPath={{ file.path }}{% endset %}
+                {{ raise(raise_msg) }}
+            {% endif %}
+            {% do name_parts.append(file[field] | string) %}
+        {% endfor %}
+        {% set name = name_parts | join('_') %}
+    {% else %}
+        {% if 'sampleMergeKey' in file %}
+            {% set name = file.sampleMergeKey %}
+        {% else %}
+            {% set name = file.sampleName %}
+        {% endif %}
+    {% endif %}
+
+    {% do file.update({'name': name}) %}
 
     {% if 'subGroup' not in file %}
         {% do file.update({'subGroup': 'constitutional'}) %}
@@ -197,11 +254,12 @@
 
 {% for rgid, data_files in dataFiles | groupby('rgid') %}
     {% set rg = data_files|first %}
-    {% if 'sampleMergeKey' in rg %}
-        {% set name = rg.sampleMergeKey %}
-    {% else %}
-        {% set name = rg.sampleName %}
+    {% set rg_names = data_files | map(attribute='name') | unique | list %}
+    {% if rg_names | length > 1 %}
+        {% set raise_msg %}Read group {{ rgid }} resolves to multiple sample names ({{ rg_names | join(', ') }}). Every data file in a read group must share the same sample name; check the sampleMergeFields configuration.{% endset %}
+        {{ raise(raise_msg) }}
     {% endif %}
+    {% set name = rg_names | first %}
 
     {% if name in samples %}
     {% if not 'read_groups' in samples[name] %}
@@ -247,7 +305,17 @@
       {% if file.fileType in ["fastq", "fasterq"] %}
         {{- copy_fastq(file) }}
       {% elif file.fileType == "ubam" %}
-        {{- copy_ubam(file) }}
+        {# Skip the ubam->fastq conversion for longread dna samples aligned by pbalign only #}
+        {# Assembly modules still require fastq input, so keep converting when any assembly task is enabled #}
+        {% set convert_to_fastq = true %}
+        {% set assembly = namespace(enabled=false) %}
+        {% for task in tasks if task.startswith("Genome_assembly") and tasks[task] %}
+          {% set assembly.enabled = true %}
+        {% endfor %}
+        {% if file.gltype in ['genome', 'exome'] and file.glprep in ['longread'] and not assembly.enabled and not tasks[file.gltype|capitalize+"_alignment_dna_alignment_minimap2"]|default(false) %}
+          {% set convert_to_fastq = false %}
+        {% endif %}
+        {{- copy_ubam(file, convert_to_fastq=convert_to_fastq) }}
       {% endif %}
     {% endfor %}
 
@@ -270,6 +338,23 @@
     {% else %}
         {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_minimap2"]|default(false) %}
             {% do sample.aligners.append('minimap2') %}
+        {% endif %}
+        {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_pbalign"]|default(false) and sample.rgpl in ('PACBIO') %}
+            {# pbalign fofn input requires a single format; bypass the aligner when a sample mixes fastq and ubam data files #}
+            {% set pbalign_formats = [] %}
+            {% for rgid, rg in sample.read_groups.items() %}
+                {% for file in rg.data_files %}
+                    {% if file.fileType in ('fastq', 'fasterq', 'ubam') and file.fileType not in pbalign_formats %}
+                        {% do pbalign_formats.append(file.fileType) %}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+            {% if pbalign_formats | length > 1 %}
+                {% set log_msg %}Sample {{ sample.name }} mixes data file formats ({{ pbalign_formats | join(', ') }}). pbalign fofn input requires a single format - bypassing pbalign for this sample.{% endset %}
+                {{ log(log_msg, level='WARNING') }}
+            {% else %}
+                {% do sample.aligners.append('pbalign') %}
+            {% endif %}
         {% endif %}
     {% endif %}
 
@@ -356,7 +441,7 @@
 
 {{- methylation_calling(samples) }}
 
-{{- assembly() }}
+{{- assembly(samples) }}
 
 {# project level quality control #}
 {% if samples|length > 1 %}

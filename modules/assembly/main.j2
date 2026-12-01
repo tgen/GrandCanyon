@@ -2,12 +2,13 @@
 {% from 'modules/assembly/verkko.j2' import verkko with context %}
 {% from 'modules/assembly/shasta.j2' import shasta with context %}
 {% from 'modules/assembly/hifiasm.j2' import hifiasm with context %}
+{% from 'modules/assembly/pbhifiasm.j2' import pbhifiasm, pbhifiasm_route with context %}
 {% from 'modules/assembly/herro.j2' import herro with context %}
 {% from 'modules/assembly/meryl.j2' import meryl with context %}
 {% from 'modules/assembly/ul_filter.j2' import ul_filter with context %}
 {% from 'modules/assembly/yak.j2' import yak with context %}
 
-{%- macro assembly() %}
+{%- macro assembly(samples) %}
 
   {% set assembly = namespace(enabled=false) %}
   {% for task in tasks if task.startswith("Genome_assembly") and tasks[task] %}
@@ -83,6 +84,7 @@
     {% do input.update({'ulong': []}) %}
     {% do input.update({'corr': []}) %}
     {% do input.update({'hifi': []}) %}
+    {% do input.update({'hifi_ubam': []}) %}
     {% do input.update({'simplex': []}) %}
     {% do input.update({'duplex': []}) %}
     {% do input.update({'hic_r1': []}) %}
@@ -148,6 +150,9 @@
       {% elif file.rgpl in ('PACBIO') %}
         {% set pacbio_file %}temp/fastqs/{{ file.basename | replace(".", "_") }}.fastq.gz{% endset %}
         {% do input.hifi.append(pacbio_file) %}
+        {% if file.fileType == 'ubam' %}
+          {% do input.hifi_ubam.append('temp/ubams/' ~ file.basename) %}
+        {% endif %}
       {% endif %}
     {% endfor %}
 
@@ -159,12 +164,21 @@
       {% if tasks.Genome_assembly_long_read_assembler_hifiasm|default(false) %}
         {{- hifiasm(input) }}
       {% endif %}
+      {% if tasks.Genome_assembly_long_read_assembler_pbhifiasm|default(false) %}
+        {{- pbhifiasm(input) }}
+      {% endif %}
       {% if tasks.Genome_assembly_long_read_assembler_verkko|default(false) %}
         {{- verkko(input) }}
       {% endif %}
       {% if tasks.Genome_assembly_long_read_assembler_shasta|default(false) %}
         {{- shasta(input) }}
       {% endif %}
+    {% endif %}
+
+    {% if tasks.Genome_assembly_pbalign_lift_route|default(false) %}
+      {% for sample in samples.values() %}
+        {{- pbhifiasm_route(sample) }}
+      {% endfor %}
     {% endif %}
   {% endif %}
 

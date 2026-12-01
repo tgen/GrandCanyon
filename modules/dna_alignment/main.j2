@@ -1,4 +1,5 @@
 {% from 'modules/dna_alignment/minimap2.j2' import minimap2 with context %}
+{% from 'modules/dna_alignment/pbalign.j2' import pbalign with context %}
 {% from 'modules/dna_alignment/minibwa.j2' import minibwa with context %}
 {% from 'modules/dna_alignment/bwa_mem2_samtools.j2' import bwa_mem2_samtools with context %}
 {% from 'modules/dna_alignment/vg_giraffe.j2' import vg_giraffe with context %}
@@ -138,6 +139,10 @@
       {{- minimap2(sample) }}
       {{- bam_qc(sample, aligner='minimap2')}}
     {% endif %}
+    {% if 'pbalign' in sample.aligners %}
+      {{- pbalign(sample) }}
+      {{- bam_qc(sample, aligner='pbalign')}}
+    {% endif %}
     {% set task_list = [] %}
     {% set files_to_remove = [] %}
     {% set temp_dir %}temp/{{ sample.gltype }}/alignment/minimap2/{{ sample.name }}{% endset %}
@@ -155,16 +160,22 @@
         {% set ubam %}temp/ubams/{{ file.basename }}{% endset %}
         {% do files_to_remove.append(ubam) %}
 
+        {# fastqs only exist when the data file is fastq or the ubam->fastq conversion ran (minimap2 enabled) #}
+        {% if file.fileType != 'ubam' or tasks[sample.gltype|capitalize+"_alignment_dna_alignment_minimap2"]|default(false) %}
         {% set fastq %}temp/fastqs/{{ file.basename.split('.fastq.gz')[0] | replace(".", "_") }}.fastq.gz{% endset %}
         {% do files_to_remove.append(fastq) %}
         {% if file.fastqCode == 'duplex' %}
           {% set fastq %}temp/fastqs/{{ file.basename.split('.fastq.gz')[0] | replace(".", "_") }}.simplex.fastq.gz{% endset %}
           {% do files_to_remove.append(fastq) %}
         {% endif %}
+        {% endif %}
       {% endfor %}
     {% endfor %}
 
     {% set task_name %}{{ sample.name }}_longread_dna_datafiles{% endset %}
+    {% if 'pbalign' in sample.aligners %}
+      {% do task_list.append('pbalign_' ~ sample.name) %}
+    {% endif %}
     {% if sample.aligners | length > 0 %}
       {{- remove_files(none, task_list, files_to_remove, task_name) }}
     {% endif %}

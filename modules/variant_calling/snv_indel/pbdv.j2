@@ -1,18 +1,24 @@
-{%- macro pbdv(sample, aligner) %}
+{%- macro pbdv(sample, aligner, bam=None) %}
 
 {#
-# pbdv - PacBio pblab small-variant caller (pblab 20261021)
+# pbdv - PacBio pblab small-variant caller (pblab 20261201b)
 # Reimplementation of DeepVariant 1.10.0 (PACBIO model) in C++/CUDA; BAM in, VCF and gVCF out.
-# Requires a GPU (compute capability 7.0+) - runs in the DEEPVARIANT GPU queue.
-# Documented input is the sorted pbweave BAM, but works from any aligned BAM.
+# Requires a GPU (compute capability 7.5+) - runs in the DEEPVARIANT GPU queue.
+# Documented input is the sorted pbalign BAM, but works from any aligned BAM.
 #
 ## Usage (pblab docs)
 # pbdv run --device gpu --gpu-id 0 -j <threads> \
 #     --ref <reference.fasta> \
 #     --output-vcf <small.vcf> --output-gvcf <small.g.vcf> <aligned.bam>
+#
+## Notes
+# - `bam` may be passed explicitly (e.g. the pbalign assembly-route lift); otherwise the
+#   aligned BAM for `aligner` is used.
 #}
 
-{%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
+{%- if bam is none %}
+  {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
+{%- endif %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_variant_calls/pbdv/{{ sample.name }}_{{ aligner }}{% endset %}
 {%- set results_dir %}{{ sample.gltype }}/constitutional_variant_calls/pbdv/{{ sample.name }}_{{ aligner }}{% endset %}
 {%- set all_vcf %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.pbdv.all.vcf.gz{% endset %}

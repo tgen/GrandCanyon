@@ -134,8 +134,12 @@ constants:
       container: ghcr.io/tgen/containers/mutation-burden:1.2.4_20260623
     oarfish:
       container: quay.io/biocontainers/oarfish:0.13.0--hd727d2a_0
+    pbalign:
+      container: ghcr.io/tgen/containers/pblab:20261201b
     pbdv:
-      container: ghcr.io/tgen/containers/pblab:20261021
+      container: ghcr.io/tgen/containers/pblab:20261201b
+    pbhifiasm:
+      container: ghcr.io/tgen/containers/pblab:20261201b
     pbmm2:
       container: quay.io/biocontainers/pbmm2:26.2.99--h9ee0642_0
     pbpigeon:
@@ -144,8 +148,6 @@ constants:
       container: quay.io/biocontainers/pbsv:2.11.0--h9ee0642_0
     pbtk:
       container: quay.io/biocontainers/pbtk:3.5.0--h9ee0642_0
-    pbweave:
-      container: ghcr.io/tgen/containers/pblab:20261021
     pychopper:
       container: quay.io/biocontainers/pychopper:2.7.10--pyhdfd78af_0
     python3:
