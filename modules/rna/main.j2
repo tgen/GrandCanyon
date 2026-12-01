@@ -1,6 +1,7 @@
 {% from 'modules/rna/minimap2.j2' import minimap2_rna with context %}
 {% from 'modules/rna/star.j2' import star_quant with context %}
 {% from 'modules/rna/fusion/ctat_lr.j2' import ctat_lr with context %}
+{% from 'modules/rna/fusion/arriba.j2' import arriba with context %}
 {% from 'modules/rna/fusion/star_fusion.j2' import star_fusion with context %}
 {% from 'modules/rna/isoform/isoseq.j2' import isoseq with context %}
 {% from 'modules/rna/quantification/salmon.j2' import salmon with context %}
@@ -35,6 +36,9 @@
       {% endif %}
       {% if tasks['RNA_transcriptome_fusion_caller_STAR_Fusion']|default(false) %}
         {{- star_fusion(sample) }}
+      {% endif %}
+      {% if tasks['RNA_transcriptome_fusion_caller_arriba']|default(false) %}
+        {{- arriba(sample) }}
       {% endif %}
       {% if tasks['RNA_transcriptome_quantify_expression_salmon']|default(false) %}
         {{- salmon(sample) }}
