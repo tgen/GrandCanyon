@@ -8,6 +8,9 @@ constants:
   tools:
     agat:
       container: quay.io/biocontainers/agat:1.5.1--pl5321hdfd78af_0
+    arriba:
+      container: quay.io/biocontainers/arriba:2.5.1--h87b9561_0
+      digest: b6d1a25f9beacadeef6186eb05a2e754fa2462392620a2c98f03505f15605cc4
     allelecounter:
       container: quay.io/biocontainers/cancerit-allelecount:4.3.0--h8bd2d3b_7
     amplicon_architect:
@@ -44,7 +47,7 @@ constants:
     compleasm:
       container: quay.io/biocontainers/compleasm:0.2.7--pyh7e72e81_1
     ctat_lr:
-      container: trinityctat/ctat_lr_fusion:1.4.0
+      container: trinityctat/ctat_lr_fusion:1.6.1
     cutesv:
       container: quay.io/biocontainers/cutesv:2.1.4--pyhdfd78af_1
     deepsomatic:
@@ -59,7 +62,7 @@ constants:
       container: nanoporetech/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f
       version: 0.8.2
     dupblaster:
-      container: quay.io/biocontainers/dupblaster:0.3.0--hfa8f182_0
+      container: quay.io/biocontainers/dupblaster:0.3.1--hfa8f182_0
     dysgu:
       container: quay.io/biocontainers/dysgu:1.10.0--py313h5d164f8_0
     fastp:
@@ -87,10 +90,15 @@ constants:
       container: quay.io/biocontainers/hmmcopy:0.1.1--h8b12597_4
     ichorcna:
       container: gavinhalab/ichorcna:3.0.0
+    isomatch:
+      container: ghcr.io/tgen/containers/isomatch:0.7.0
     isoquant:
       container: quay.io/biocontainers/isoquant:4.1.0--pyh106432d_0
     isoseq:
       container: quay.io/biocontainers/isoseq:26.2.0--h9ee0642_0
+    jaffa:
+      container: davidsongroup/jaffa:2.5
+      digest: d3c14c57e9b366b3c59b585517ccd7df28db00f9112411e010ce29a4641d8770
     lancet2:
       container: ghcr.io/tgen/containers/lancet2:2.9.0_main_7b33422eaa
     liftover:
@@ -98,7 +106,7 @@ constants:
     liftover_vcf:
       container: quay.io/biocontainers/bcftools-liftover-plugin:1.22--hb66fcc3_0
     longphase:
-      container: quay.io/biocontainers/longphase:2.0.2--h4e109e1_0
+      container: quay.io/biocontainers/longphase:2.1.1--h4e109e1_0
     manta:
       container: ghcr.io/tgen/containers/manta:1.6.0-23082819
       digest: 8413ec3da1e20da9f0cc9544722c7e9d30135f4ee0aa8092b67fc74c782913a3
@@ -115,7 +123,7 @@ constants:
     minimap2:
       container: /home/tgenref/containers/minimap2-samtools_2.28_1.20.sif
     modkit:
-      container: quay.io/biocontainers/ont-modkit:0.5.0--hcdda2d0_0
+      container: quay.io/biocontainers/ont-modkit:0.6.4--h7f49ad2_0
     mosdepth:
       container: quay.io/biocontainers/mosdepth:0.3.14--h05c3d44_0
     msisensor:
@@ -125,7 +133,9 @@ constants:
     mutation_burden:
       container: ghcr.io/tgen/containers/mutation-burden:1.2.4_20260623
     oarfish:
-      container: quay.io/biocontainers/oarfish:0.11.0--hd727d2a_0
+      container: quay.io/biocontainers/oarfish:0.13.0--hd727d2a_0
+    pbdv:
+      container: ghcr.io/tgen/containers/pblab:20261021
     pbmm2:
       container: quay.io/biocontainers/pbmm2:26.2.99--h9ee0642_0
     pbpigeon:
@@ -134,6 +144,8 @@ constants:
       container: quay.io/biocontainers/pbsv:2.11.0--h9ee0642_0
     pbtk:
       container: quay.io/biocontainers/pbtk:3.5.0--h9ee0642_0
+    pbweave:
+      container: ghcr.io/tgen/containers/pblab:20261021
     pychopper:
       container: quay.io/biocontainers/pychopper:2.7.10--pyhdfd78af_0
     python3:
@@ -145,9 +157,9 @@ constants:
     R:
       container: ghcr.io/tgen/containers/r_with_modules:4.1.2-23080815
     rastair:
-      container: quay.io/biocontainers/rastair:2.1.1--h03e3cfe_0
+      container: quay.io/biocontainers/rastair:2.2.0--hd9d0f32_0
     riker:
-      container: quay.io/biocontainers/riker:0.4.1--hec9b1f2_0
+      container: quay.io/biocontainers/riker:0.5.0--hec9b1f2_0
     salmon:
       container: quay.io/biocontainers/salmon:2.3.2--hfa8f182_0
     samtools:
@@ -191,8 +203,8 @@ constants:
       container: quay.io/biocontainers/vardict-java:1.8.3--hdfd78af_0
       digest: 4069c082c97470bce4a07f228dbf74b6ea3fc5c4eaa93ba76d2826a496ca3c44
     vcfmerger:
-      container: ghcr.io/tgen/containers/vcfmerger2:0.10.3
-      digest: 803ee854f9ba965269b6edc7c1b1ac5d44b005b34b43ba701ba1c288401a2b99
+      container: ghcr.io/tgen/containers/vcfmerger2:0.10.4
+      digest: 3e68b14b1395754324e0bc9968c4b228868baa7fd1e8c19f08a5d32413b0d4bf
     vep:
       container: ensemblorg/ensembl-vep:release_113.4
     verifybamid2:
@@ -344,6 +356,9 @@ constants:
           fish_probe_locations: /home/tgenref/homo_sapiens/grch38_hg38/hg38tgen/tool_resources/seq_fish/GRCh38_Myeloma_FISH_Probe_Locations_for_CNVear.bed
         gatk_cnv:
           mappability_track: /home/tgenref/homo_sapiens/grch38_hg38/public_databases/bismap/k100.umap.no_header.bed
+        isomatch:
+          tss_guide: /home/tgenref/homo_sapiens/grch38_hg38/hg38tgen/tool_resources/sqanti3/human.refTSS_v3.1.hg38.bed
+          tes_guide: /home/tgenref/homo_sapiens/grch38_hg38/hg38tgen/tool_resources/isomatch/atlas.clusters.2.0.GRCh38.96.bed.gz
         mutect2:
           germline_reference: /home/tgenref/homo_sapiens/grch38_hg38/public_databases/gnomad/r4.1.0/gnomad.joint.r4.1.sites.pass.AnnotationReference.vcf.gz
           contamination: /home/tgenref/homo_sapiens/grch38_hg38/public_databases/gnomad/r4.1.0/gnomad.joint.r4.1.sites.pass.common.vcf.gz

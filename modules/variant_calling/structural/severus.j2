@@ -1,10 +1,10 @@
-{% from 'modules/variant_calling/postprocessing/whatshap.j2' import whatshap_haplotag with context %}
+{% from 'modules/variant_calling/postprocessing/phasing.j2' import haplotag_from with context %}
 
 {% macro severus(sample_or_pair, aligner) %}
 
 {% if sample_or_pair.normal is defined %}
   {% if sample_or_pair.normal.phased_vcf is defined %}
-    {{- whatshap_haplotag(sample_or_pair.tumor, aligner, 'deepvariant', sample_or_pair.normal.phased_vcf) }}
+    {{- haplotag_from(sample_or_pair.tumor, aligner, 'deepvariant', sample_or_pair.normal.phased_vcf) }}
     {%- set phased_vcf %}{{ sample_or_pair.normal.phased_vcf }}{% endset %}
     {%- set normal_bam %}{{ sample_or_pair.normal.phased_bam }}{% endset %}
     {%- set bam %}{{ sample_or_pair.tumor.phased_bam }}{% endset %}
@@ -23,6 +23,9 @@
 {% endif %}
 {%- set all_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.severus.all.vcf.gz{% endset %}
 {%- set pass_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.severus.pass.vcf.gz{% endset %}
+{% if phased_vcf is defined and tasks[sample_or_pair.gltype|capitalize+"_variant_calling_phasing_longphase"]|default(false) %}
+  {%- set supplementary_tag %}--use-supplementary-tag{% endset %}
+{% endif %}
 
 - name: severus_{{ sample_or_pair.name }}_{{ aligner }}
   reset: predecessors
@@ -65,6 +68,9 @@
       --out-dir {{ temp_dir }} \
       {% if phased_vcf is defined %}
       --phasing-vcf {{ phased_vcf }} \
+      {% endif %}
+      {% if supplementary_tag is defined %}
+      {{ supplementary_tag }} \
       {% endif %}
       --control-bam {{ normal_bam }} \
       --target-bam {{ bam }} \

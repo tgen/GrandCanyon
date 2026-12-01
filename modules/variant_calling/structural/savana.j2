@@ -1,10 +1,10 @@
-{% from 'modules/variant_calling/postprocessing/whatshap.j2' import whatshap_haplotag with context %}
+{% from 'modules/variant_calling/postprocessing/phasing.j2' import haplotag_from with context %}
 
 {% macro savana(sample_or_pair, aligner) %}
 
 {% if sample_or_pair.normal is defined %}
   {% if sample_or_pair.normal.phased_vcf is defined %}
-    {{- whatshap_haplotag(sample_or_pair.tumor, aligner, 'deepvariant', sample_or_pair.normal.phased_vcf) }}
+    {{- haplotag_from(sample_or_pair.tumor, aligner, 'deepvariant', sample_or_pair.normal.phased_vcf) }}
     {%- set normal_bam %}{{ sample_or_pair.normal.phased_bam }}{% endset %}
     {%- set bam %}{{ sample_or_pair.tumor.phased_bam }}{% endset %}
     {%- set snp_vcf %}{{ sample_or_pair.normal.phased_vcf }}{% endset %}
@@ -35,10 +35,10 @@
 
 {% if input_config in ('paired') %}
   {%- set output_prefix %}{{ sample_or_pair.tumor.rgsm }}{% endset %}
-  {%- set temp_vcf %}{{ sample_or_pair.tumor.rgsm }}.classified.vcf{% endset %}
+  {%- set temp_vcf %}{{ temp_dir }}/{{ sample_or_pair.tumor.rgsm }}.classified.vcf{% endset %}
 {% else %}
   {%- set output_prefix %}{{ sample_or_pair.rgsm }}{% endset %}
-  {%- set temp_vcf %}{{ sample_or_pair.rgsm }}.classified.vcf{% endset %}
+  {%- set temp_vcf %}{{ temp_dir }}/{{ sample_or_pair.rgsm }}.classified.vcf{% endset %}
 {% endif %}
 
 {%- set all_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.savana.all.vcf.gz{% endset %}

@@ -82,7 +82,9 @@
     {% else %}
       {% set CC_filter = task_variables.somatic_variant_filtering[sample_or_pair.gltype|lower].CC_filter %}
     {% endif %}
-    {% do variant_filtering_options.variants_to_include_filter.append(CC_filter) %}
+    {% if CC_filter is defined %}
+      {% do variant_filtering_options.variants_to_include_filter.append(CC_filter) %}
+    {% endif %}
   {% endif %}
 
 {% endif %}

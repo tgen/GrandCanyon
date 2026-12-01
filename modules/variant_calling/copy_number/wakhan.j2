@@ -1,10 +1,10 @@
-{% from 'modules/variant_calling/postprocessing/whatshap.j2' import whatshap_haplotag with context %}
+{% from 'modules/variant_calling/postprocessing/phasing.j2' import haplotag_from with context %}
 
 {% macro wakhan(sample_or_pair, aligner) %}
 
 {% if sample_or_pair.normal is defined %}
   {% if sample_or_pair.normal.phased_vcf is defined %}
-    {{- whatshap_haplotag(sample_or_pair.tumor, aligner, 'deepvariant', sample_or_pair.normal.phased_vcf) }}
+    {{- haplotag_from(sample_or_pair.tumor, aligner, 'deepvariant', sample_or_pair.normal.phased_vcf) }}
     {%- set phased_vcf %}{{ sample_or_pair.normal.phased_vcf }}{% endset %}
     {%- set normal_bam %}{{ sample_or_pair.normal.phased_bam }}{% endset %}
     {%- set bam %}{{ sample_or_pair.tumor.phased_bam }}{% endset %}
@@ -19,6 +19,9 @@
   {%- set temp_dir %}temp/{{ sample_or_pair.gltype }}/somatic_copy_number/wakhan/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
   {%- set results_dir %}{{ sample_or_pair.gltype }}/somatic_copy_number/wakhan/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
 {% endif %}
+{% if sample_or_pair.phased_vcf|default('') %}
+  {%- set tumor_phased_vcf %}{{ sample_or_pair.phased_vcf }}{% endset %}
+{% endif %}
 {% if tasks[sample_or_pair.gltype|capitalize+"_variant_calling_structural_caller_severus"]|default(false) %}
   {%- set severus_vcf %}{{ sample_or_pair.gltype }}/somatic_structural_calls/severus/{{ sample_or_pair.name }}_{{ aligner }}/{{ sample_or_pair.name }}.{{ aligner }}.severus.all.vcf.gz{% endset %}
 {% endif %}
@@ -26,8 +29,8 @@
 - name: wakhan_{{ sample_or_pair.name }}_{{ aligner }}
   reset: predecessors
   input:
-    {% if phased_vcf is defined %}
-    - {{ phased_vcf }}
+    {% if tumor_phased_vcf is defined %}
+    - {{ tumor_phased_vcf }}
     {% endif %}
     {% if severus_vcf is defined %}
     - {{ severus_vcf }}
@@ -68,8 +71,8 @@
     wakhan all \
       --threads 16 \
       --reference {{ constants.grandcanyon[reference].reference_fasta }} \
-      {% if phased_vcf is defined %}
-      --tumor-phased-vcf {{ phased_vcf }} \
+      {% if tumor_phased_vcf is defined %}
+      --tumor-phased-vcf {{ tumor_phased_vcf }} \
       {% endif %}
       {% if severus_vcf is defined %}
       --breakpoints {{ severus_vcf }} \

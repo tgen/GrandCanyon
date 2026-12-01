@@ -39,6 +39,7 @@
 {% from 'modules/variant_calling/copy_number/ichorcna.j2' import ichorcna with context %}
 {% from 'modules/variant_calling/copy_number/cnvkit.j2' import cnvkit with context %}
 {% from 'modules/variant_calling/copy_number/ascat.j2' import ascat with context %}
+{% from 'modules/variant_calling/copy_number/amplicon_architect.j2' import amplicon_architect with context %}
 
 {# long-read copy number callers #}
 {% from 'modules/variant_calling/copy_number/spectre.j2' import spectre with context %}
@@ -46,8 +47,8 @@
 {% from 'modules/variant_calling/copy_number/wakhan.j2' import wakhan with context %}
 
 {# variant phasing #}
-{% from 'modules/variant_calling/postprocessing/whatshap.j2' import whatshap_haplotag with context %}
-{% from 'modules/variant_calling/postprocessing/whatshap.j2' import whatshap_phase with context %}
+{% from 'modules/variant_calling/postprocessing/phasing.j2' import phase_and_haplotag with context %}
+{% from 'modules/variant_calling/postprocessing/phasing.j2' import haplotag_from with context %}
 
 {# sample signatures/metrics and status calling #}
 {% from 'modules/variant_calling/metrics/main.j2' import collect_sample_metrics with context %}
@@ -73,11 +74,12 @@
     ############}
 
     {% if tasks[taskPrefix+"_variant_calling_snp_indel_caller_deepvariant"]|default(false) %}
-      {{- deepvariant(sample, aligner) }}
-      {% if tasks[taskPrefix+"_variant_calling_phasing_whatshap"]|default(false) and sample.glprep in 'longread' %}
+      {% if (tasks[taskPrefix+"_variant_calling_phasing_whatshap"]|default(false) or tasks[taskPrefix+"_variant_calling_phasing_longphase"]|default(false)) and sample.glprep in 'longread' %}
         {% do sample.update({'phased_bam': '', 'phased_vcf': ''}) %}
-        {{- whatshap_phase(sample, aligner, 'deepvariant') }}
-        {{- whatshap_haplotag(sample, aligner, 'deepvariant') }}
+      {% endif %}
+      {{- deepvariant(sample, aligner) }}
+      {% if (tasks[taskPrefix+"_variant_calling_phasing_whatshap"]|default(false) or tasks[taskPrefix+"_variant_calling_phasing_longphase"]|default(false)) and sample.glprep in 'longread' %}
+        {{- phase_and_haplotag(sample, aligner, 'deepvariant') }}
       {% endif %}
     {% endif %}
 
@@ -105,6 +107,9 @@
 
     {% else %}
 
+      {#### Although capable of being used for germline variant, strelka2 and vardict are not preferred by comparison to 
+      #### haplotypecaller or deepvariant, disabling these for now as they overlap with somatic variant calling ####}
+      {#
       {% if tasks[taskPrefix+"_variant_calling_snp_indel_caller_strelka2"]|default(false) %}
         {{- strelka2(sample, aligner) }}
       {% endif %}
@@ -114,6 +119,7 @@
           {{- vardict(sample, aligner) }}
         {% endif %}
       {% endif %}
+      #}
 
     {% endif %}
 
@@ -281,12 +287,20 @@
       {% do tumor.rna_samples.append(rna) %}
    {% endfor %}
   {% endif %}
-
-  {% for normal in samples.values() if normal.subGroup|lower in ('constitutional','germline','normal','control') and normal.gltype == tumor.gltype and normal.assayCode == tumor.assayCode %}
-    {% set pair_name = normal.name + '-' + tumor.name %}
-    {% do pairs.append({'name': pair_name, 'gltype': normal.gltype, 'glprep': normal.glprep, 'normal': normal, 'tumor': tumor}) %}
-    {% do tumors_with_normal.append(tumor) %}
-  {% endfor %}
+  
+  {% if tumor.gltype in 'exome' %}
+    {% for normal in samples.values() if normal.subGroup|lower in ('constitutional','germline','normal','control') and normal.gltype == tumor.gltype and normal.capture_kit_code == tumor.capture_kit_code %}
+      {% set pair_name = normal.name + '-' + tumor.name %}
+      {% do pairs.append({'name': pair_name, 'gltype': normal.gltype, 'glprep': normal.glprep, 'normal': normal, 'tumor': tumor}) %}
+      {% do tumors_with_normal.append(tumor) %}
+    {% endfor %}
+  {% else %}
+    {% for normal in samples.values() if normal.subGroup|lower in ('constitutional','germline','normal','control') and normal.gltype == tumor.gltype and normal.glprep == tumor.glprep %}
+      {% set pair_name = normal.name + '-' + tumor.name %}
+      {% do pairs.append({'name': pair_name, 'gltype': normal.gltype, 'glprep': normal.glprep, 'normal': normal, 'tumor': tumor}) %}
+      {% do tumors_with_normal.append(tumor) %}
+    {% endfor %}
+  {% endif %}
 {% endfor %}
 
 {############
@@ -420,6 +434,10 @@
         {{- cnvkit(sample, aligner) }}
       {% endif %}
 
+      {% if tasks[taskPrefix+"_variant_calling_cna_caller_amplicon_architect"]|default(false) %}
+        {{- amplicon_architect(sample, aligner) }}
+      {% endif %}
+
       {% if tasks[taskPrefix+"_variant_calling_cna_caller_ascat"]|default(false) %}
         {{- ascat(sample, aligner) }}
       {% endif %}
@@ -545,6 +563,10 @@
 
       {% if tasks[taskPrefix+"_variant_calling_cna_caller_ascat"]|default(false) %}
         {{- ascat(pair, aligner) }}
+      {% endif %}
+
+      {% if tasks[taskPrefix+"_variant_calling_cna_caller_amplicon_architect"]|default(false) %}
+        {{- amplicon_architect(pair, aligner) }}
       {% endif %}
 
     {% endif %}
