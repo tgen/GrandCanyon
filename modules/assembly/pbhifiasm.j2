@@ -1,0 +1,323 @@
+{% from 'modules/assembly/assembly_qc.j2' import assembly_qc with context %}
+{% from 'modules/assembly/quast.j2' import quast with context %}
+{% from 'modules/assembly/minimap2.j2' import minimap2_asm with context %}
+{% from 'modules/variant_calling/snv_indel/pbdv.j2' import pbdv with context %}
+
+{% macro pbhifiasm(input) %}
+
+{#
+# pbhifiasm - PacBio pblab HiFi assembler (pblab 20261201b)
+# Reimplementation of hifiasm tuned for speed; CPU only, one command.
+#
+## Usage (pblab docs)
+# pbhifiasm -j <threads> -o <prefix> <reads.bam|reads.fasta|reads.fastq>
+#   -> <prefix>.bp.hap1.p_ctg.gfa and <prefix>.bp.hap2.p_ctg.gfa
+#
+## Notes
+# - pbhifiasm emits haplotype contigs only (no collapsed primary contigs). hap1 is used as the
+#   primary assembly for assembly QC; hap1 + hap2 are passed to QUAST.
+# - uBAM input is preferred when available; otherwise the staged fastq files are used.
+# - The default memory preset (FAST_MODE) is used.
+#}
+
+{%- set temp_dir %}temp/{{ input.gltype }}/assembly/pbhifiasm/{{ input.project }}{% endset %}
+{%- set results_dir %}{{ input.gltype }}/assembly/pbhifiasm/{{ input.project }}{% endset %}
+
+{% set reads = input.hifi %}
+{% if input.hifi_ubam | length > 0 and input.hifi_ubam | length == input.hifi | length %}
+  {% set reads = input.hifi_ubam %}
+{% endif %}
+
+{% set prefix %}{{ input.project }}.pbhifiasm{% endset %}
+{% set raw_hap1 %}{{ results_dir }}/{{ prefix }}.bp.hap1.p_ctg.gfa{% endset %}
+{% set raw_hap2 %}{{ results_dir }}/{{ prefix }}.bp.hap2.p_ctg.gfa{% endset %}
+{% set haplotype1_assembly %}{{ results_dir }}/{{ prefix }}.hap1.p_ctg.fa{% endset %}
+{% set haplotype2_assembly %}{{ results_dir }}/{{ prefix }}.hap2.p_ctg.fa{% endset %}
+
+{% if reads | length > 0 %}
+- name: pbhifiasm_{{ input.project }}
+  reset: predecessors
+  input:
+    {% for file in reads %}
+    - {{ file }}
+    {% endfor %}
+  output:
+    - {{ raw_hap1 }}
+    - {{ raw_hap2 }}
+    - {{ haplotype1_assembly }}
+    - {{ haplotype2_assembly }}
+  cpus: 32
+  mem: 400G
+  walltime: "48:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.pbhifiasm.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    rm -r {{ temp_dir }} || true
+    mkdir -p {{ temp_dir }}
+    mkdir -p {{ results_dir }}
+
+    pbhifiasm \
+      -j 32 \
+      -o {{ temp_dir }}/{{ prefix }} \
+      {{ reads | join(' ') }}
+
+    for h in hap1 hap2 ; do
+      awk -F'\t' '$1 == "S" {print ">"$2; print $3}' \
+        {{ temp_dir }}/{{ prefix }}.bp.${h}.p_ctg.gfa \
+        > {{ results_dir }}/{{ prefix }}.${h}.p_ctg.fa
+    done
+
+    mv {{ temp_dir }}/{{ prefix }}.bp.hap1.p_ctg.gfa {{ results_dir }}/
+    mv {{ temp_dir }}/{{ prefix }}.bp.hap2.p_ctg.gfa {{ results_dir }}/
+
+
+{% if tasks.Genome_assembly_metrics_assembly_qc|default(false) %}
+{{- assembly_qc(input, haplotype1_assembly, 'pbhifiasm') }}
+{% endif %}
+
+{% if tasks.Genome_assembly_metrics_quast|default(false) %}
+{{- quast(input, results_dir, [haplotype1_assembly, haplotype2_assembly], 'pbhifiasm') }}
+{% endif %}
+
+{% if tasks.Genome_assembly_metrics_align_minimap2|default(false) %}
+{{- minimap2_asm(input, [haplotype1_assembly, haplotype2_assembly], 'pbhifiasm') }}
+{% endif %}
+
+{% else %}
+  {% set log_msg %}pbhifiasm was enabled, but no pacbio data was found. pbhifiasm requires pacbio input data, so this task was skipped{% endset %}
+  {{ log(log_msg, level='WARNING') }}
+{% endif %}
+{% endmacro %}
+
+
+{% macro pbhifiasm_route(sample) %}
+
+{#
+# pbhifiasm assembly route (pblab workflow B)
+# Per-sample: pbhifiasm -> pbalign CONTIG alignment of the hap contigs -> pbalign lift of the
+# reads through the contigs -> pbdv on the lifted BAM.
+#
+## Usage (pblab docs, docs/reproduce.md section 5)
+# pbhifiasm -j 256 -o asm reads.bam
+# for h in hap1 hap2; do
+#   awk -F'\t' '$1 == "S" {print ">"$2; print $3}' asm.bp.$h.p_ctg.gfa > $h.fa
+#   pbalign align -j 256 --preset CONTIG --sort GRCh38.contig.pai $h.fa $h.bam
+# done
+# cat hap1.fa hap2.fa > contigs.fa
+# pbalign index -j 256 contigs.fa contigs.pai
+# pbalign align -j 256 --sort --assembly-index contigs.pai --assembly-bam hap1.bam,hap2.bam \
+#   GRCh38.pai reads.bam lifted.bam
+#
+## Notes
+# - Runs per sample (so tumor/normal pairs assemble independently).
+# - Reference needs both the HIFI index (lift) and the CONTIG index (contig alignment).
+# - pbhifiasm multi-file input is undocumented; multiple read files are merged first.
+# - Calls pbdv on the lifted BAM into constitutional_variant_calls/pbdv/<sample>_pbalign_lift.
+#}
+
+{% if sample.gltype == 'genome' and sample.glprep == 'longread' and sample.rgpl == 'PACBIO' %}
+
+{%- set temp_dir %}temp/{{ sample.gltype }}/assembly/pbalign_lift/{{ sample.name }}{% endset %}
+{%- set results_dir %}{{ sample.gltype }}/assembly/pbalign_lift/{{ sample.name }}{% endset %}
+{% set prefix %}{{ sample.name }}.pbhifiasm{% endset %}
+
+{% set read_inputs = [] %}
+{% set read_formats = [] %}
+{% for rgid, rg in sample.read_groups.items() %}
+  {% for file in rg.data_files %}
+    {% if file.fileType == 'ubam' %}
+      {% do read_inputs.append('temp/ubams/' ~ file.basename) %}
+      {% if 'ubam' not in read_formats %}{% do read_formats.append('ubam') %}{% endif %}
+    {% elif file.fileType in ('fastq', 'fasterq') %}
+      {% do read_inputs.append('temp/fastqs/' ~ file.basename) %}
+      {% if 'fastq' not in read_formats %}{% do read_formats.append('fastq') %}{% endif %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
+{% if read_inputs | length == 0 %}
+  {% set log_msg %}pbhifiasm assembly route was enabled for {{ sample.name }}, but no alignable reads were found - skipping the route for this sample.{% endset %}
+  {{ log(log_msg, level='WARNING') }}
+{% elif read_formats | length > 1 %}
+  {% set log_msg %}Sample {{ sample.name }} mixes data file formats ({{ read_formats | join(', ') }}). The pbhifiasm assembly route requires a single read format - skipping the route for this sample.{% endset %}
+  {{ log(log_msg, level='WARNING') }}
+{% else %}
+
+{% if 'fastq' in read_formats %}
+  {% set format = 'fastq' %}
+{% else %}
+  {% set format = 'ubam' %}
+{% endif %}
+{% set merged_reads %}{{ temp_dir }}/{{ sample.name }}.pbhifiasm_reads.{% if format == 'ubam' %}bam{% else %}fastq.gz{% endif %}{% endset %}
+{% set reads_arg %}{% if read_inputs | length > 1 %}{{ merged_reads }}{% else %}{{ read_inputs[0] }}{% endif %}{% endset %}
+
+{% set haplotype1_assembly %}{{ results_dir }}/{{ prefix }}.hap1.p_ctg.fa{% endset %}
+{% set haplotype2_assembly %}{{ results_dir }}/{{ prefix }}.hap2.p_ctg.fa{% endset %}
+{% set contigs_fasta %}{{ temp_dir }}/{{ prefix }}.contigs.fa{% endset %}
+{% set contigs_index %}{{ temp_dir }}/{{ prefix }}.contigs.pai{% endset %}
+{% set haplotype1_bam %}{{ results_dir }}/{{ prefix }}.hap1.contig.bam{% endset %}
+{% set haplotype2_bam %}{{ results_dir }}/{{ prefix }}.hap2.contig.bam{% endset %}
+{% set lifted_bam %}{{ results_dir }}/{{ prefix }}.lifted.bam{% endset %}
+
+{% if read_inputs | length > 1 %}
+- name: pbhifiasm_route_merge_reads_{{ sample.name }}
+  input:
+    {% for file in read_inputs %}
+    - {{ file }}
+    {% endfor %}
+  output:
+    - {{ merged_reads }}
+  cpus: 4
+  mem: 16G
+  walltime: "8:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.samtools.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    mkdir -p {{ temp_dir }}
+
+    {% if format == 'ubam' %}
+    samtools merge \
+      -f \
+      --no-PG \
+      -o {{ merged_reads }} \
+      {% for file in read_inputs %}
+      {{ file }} \
+      {% endfor %}
+    {% else %}
+    cat \
+      {% for file in read_inputs %}
+      {{ file }} \
+      {% endfor %}
+      > {{ merged_reads }}
+    {% endif %}
+{% endif %}
+
+- name: pbhifiasm_route_{{ sample.name }}
+  reset: predecessors
+  input:
+    - {{ reads_arg }}
+  output:
+    - {{ haplotype1_assembly }}
+    - {{ haplotype2_assembly }}
+  cpus: 32
+  mem: 400G
+  walltime: "48:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.pbhifiasm.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    mkdir -p {{ temp_dir }}
+    mkdir -p {{ results_dir }}
+
+    pbhifiasm \
+      -j 32 \
+      -o {{ temp_dir }}/{{ prefix }} \
+      {{ reads_arg }}
+
+    for h in hap1 hap2 ; do
+      awk -F'\t' '$1 == "S" {print ">"$2; print $3}' \
+        {{ temp_dir }}/{{ prefix }}.bp.${h}.p_ctg.gfa \
+        > {{ results_dir }}/{{ prefix }}.${h}.p_ctg.fa
+    done
+
+{% for haplotype, hap_fasta, hap_bam in [('hap1', haplotype1_assembly, haplotype1_bam), ('hap2', haplotype2_assembly, haplotype2_bam)] %}
+- name: pbalign_contig_align_{{ sample.name }}_{{ haplotype }}
+  input:
+    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ constants.grandcanyon[reference].pbalign_contig_index }}
+    - {{ hap_fasta }}
+  output:
+    - {{ hap_bam }}
+    - {{ hap_bam }}.bai
+  cpus: 20
+  mem: 80G
+  walltime: "8:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.pbalign.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    pbalign align \
+      -j 20 \
+      --preset CONTIG \
+      --max-memory 80G \
+      --sort \
+      --bam-index BAI \
+      {{ constants.grandcanyon[reference].pbalign_contig_index }} \
+      {{ hap_fasta }} \
+      {{ hap_bam }}
+
+{% endfor %}
+
+- name: pbalign_contig_index_{{ sample.name }}
+  input:
+    - {{ haplotype1_assembly }}
+    - {{ haplotype2_assembly }}
+  output:
+    - {{ contigs_fasta }}
+    - {{ contigs_index }}
+  cpus: 8
+  mem: 32G
+  walltime: "2:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.pbalign.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    mkdir -p {{ temp_dir }}
+
+    cat {{ haplotype1_assembly }} {{ haplotype2_assembly }} > {{ contigs_fasta }}
+
+    pbalign index \
+      -j 8 \
+      {{ contigs_fasta }} \
+      {{ contigs_index }}
+
+- name: pbalign_lift_{{ sample.name }}
+  input:
+    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ constants.grandcanyon[reference].pbalign_index }}
+    - {{ contigs_index }}
+    - {{ haplotype1_bam }}
+    - {{ haplotype1_bam }}.bai
+    - {{ haplotype2_bam }}
+    - {{ haplotype2_bam }}.bai
+    - {{ reads_arg }}
+  output:
+    - {{ lifted_bam }}
+    - {{ lifted_bam }}.bai
+  cpus: 20
+  mem: 80G
+  walltime: "8:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.pbalign.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    pbalign align \
+      -j 20 \
+      --max-memory 80G \
+      --sort \
+      --bam-index BAI \
+      --assembly-index {{ contigs_index }} \
+      --assembly-bam {{ haplotype1_bam }},{{ haplotype2_bam }} \
+      {{ constants.grandcanyon[reference].pbalign_index }} \
+      {{ reads_arg }} \
+      {{ lifted_bam }}
+
+{{- pbdv(sample, 'pbalign_lift', bam=lifted_bam) }}
+
+{% endif %}
+{% endif %}
+{% endmacro %}
