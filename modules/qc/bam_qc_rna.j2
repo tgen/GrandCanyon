@@ -6,7 +6,7 @@
 {% if tasks[taskPrefix+"_quality_control_stats_gatk_CollectRnaSeqMetrics"]|default(false) %}
 
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
-  {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}{% endset %}
+  {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
 
   {% if constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
     {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
@@ -17,9 +17,9 @@
   {% endif %}
   {% if bam_level is sameas false %}
     {% set task %}{{ sample.name }}_{{ sample_lb }}_{{ aligner }}{% endset %}
-    {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}_{{ sample_lb }}{% endset %}
-    {% set bam %}{{ temp_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram{% endset %}
-    {% set bam_index %}{{ temp_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.crai{% endset %}
+    {% set bam_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}_{{ sample_lb }}{% endset %}
+    {% set bam %}{{ bam_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram{% endset %}
+    {% set bam_index %}{{ bam_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.crai{% endset %}
   {% else %}
     {% set task %}{{ sample.name }}_{{ aligner }}{% endset %}
     {% set bam %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram{% endset %}
@@ -28,7 +28,7 @@
 
   {% set gene_model_gtf %}{{ constants.grandcanyon[reference].gtf | basename }}{% endset %}
   {% set gene_model_prefix = gene_model_gtf.split('.')[:-1]|join('.') %}
-  {% set ribo_locations %}{{ results_dir }}/{{ gene_model_prefix }}.ribo.interval_list{% endset %}
+  {% set ribo_locations %}{{ temp_dir }}/{{ gene_model_prefix }}.ribo.interval_list{% endset %}
   {% set rna_metrics %}{{ results_dir }}/{{ bam|basename }}.rna_metrics{% endset %}
   {% set rna_metrics_json %}{{ rna_metrics }}.json{% endset %}
 
@@ -58,6 +58,7 @@
     set -eu
     set -o pipefail
 
+    mkdir -p "{{ temp_dir }}"
     mkdir -p "{{ results_dir }}"
 
     grep -w "rRNA" {{ constants.grandcanyon[reference].gtf }} |\
