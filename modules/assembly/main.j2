@@ -1,6 +1,5 @@
 {% from 'modules/assembly/flye.j2' import flye with context %}
 {% from 'modules/assembly/verkko.j2' import verkko with context %}
-{% from 'modules/assembly/shasta.j2' import shasta with context %}
 {% from 'modules/assembly/hifiasm.j2' import hifiasm with context %}
 {% from 'modules/assembly/pbhifiasm.j2' import pbhifiasm, pbhifiasm_route with context %}
 {% from 'modules/assembly/herro.j2' import herro with context %}
@@ -169,9 +168,6 @@
       {% endif %}
       {% if tasks.Genome_assembly_long_read_assembler_verkko|default(false) %}
         {{- verkko(input) }}
-      {% endif %}
-      {% if tasks.Genome_assembly_long_read_assembler_shasta|default(false) %}
-        {{- shasta(input) }}
       {% endif %}
     {% endif %}
 
