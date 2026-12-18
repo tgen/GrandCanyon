@@ -48,7 +48,7 @@
     - {{ temp_vcf }}
   output:
     - {{ trgt_vcf }}
-    - {{ trgt_vcf }}.tbi
+    - {{ trgt_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "4:00:00"
@@ -73,7 +73,7 @@
     - {{ temp_bam }}
   output:
     - {{ trgt_bam }}
-    - {{ trgt_bam }}.tbi
+    - {{ trgt_bam }}.bai
   cpus: 1
   mem: 4G
   walltime: "4:00:00"

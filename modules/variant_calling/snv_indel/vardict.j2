@@ -126,7 +126,7 @@
     {% endfor %}
   output:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
+    - {{ all_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "12:00:00"
@@ -163,13 +163,13 @@
   tags: [{{ sample_or_pair.gltype }}, somatic, snp_indel_caller, VarDict, {{ sample_or_pair.name }}]
   input:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
+    - {{ all_vcf }}.csi
     {% if sample_or_pair.gltype == 'exome' %}
     - {{ capture_kit_bed }}
     {% endif %}
   output:
     - {{ pass_vcf }}
-    - {{ pass_vcf }}.tbi
+    - {{ pass_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "12:00:00"

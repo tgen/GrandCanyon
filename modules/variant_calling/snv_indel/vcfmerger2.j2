@@ -157,7 +157,10 @@
     {% endfor %}
     - {{ constants.grandcanyon[reference].reference_fasta }}
     - {{ constants.grandcanyon[reference].reference_dict }}
-  output: {{ merged_vcf_gz }}
+  output:
+    - {{ merged_vcf_gz }}
+    - {{ merged_vcf_gz }}.tbi
+    - {{ merged_vcf_gz }}.csi
   cpus: 4
   {% if input_config in "tumor_only" %}
   mem: 48G
@@ -203,6 +206,7 @@
     # the number of tools used to call variants and may change from one project to another
     #}
     rm -f {{ merged_vcf }}
+    bcftools index --csi --force "{{ merged_vcf_gz }}"
     rm -rf {{ temp_dir }}/SummaryPlots_*/sets
     mv {{ temp_dir }}/SummaryPlots_* "{{ results_dir }}"
 

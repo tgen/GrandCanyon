@@ -103,9 +103,11 @@
     set -eu
     set -o pipefail
 
+    {# GATK FilterMutectCalls consumes this VCF and requires a TBI index. #}
     bcftools concat \
       --output-type z \
       --output "{{ temp_dir }}/{{ sample_or_pair.name }}_{{ aligner }}.mutect2.raw.vcf.gz" \
+      --write-index=tbi \
       {% for chunk in range(1, num_chunks+1) %}
       {% if not loop.last %}
       "{{ temp_dir }}/{{ chunk }}.mutect2.vcf.gz" \
@@ -113,8 +115,6 @@
       "{{ temp_dir }}/{{ chunk }}.mutect2.vcf.gz"
       {% endif %}
       {% endfor %}
-
-    bcftools index --tbi --force "{{ temp_dir }}/{{ sample_or_pair.name }}_{{ aligner }}.mutect2.raw.vcf.gz"
 
 - name: mutect2_merge_stats_{{ sample_or_pair.name }}_{{ aligner }}
   tags: [{{ sample_or_pair.gltype }}, somatic, snp_indel_caller, gatk_mutect2, {{ sample_or_pair.name }}]
@@ -341,7 +341,6 @@
     - {{ constants.grandcanyon[reference].reference_fasta }}
   output:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
   cpus: 2
   mem: 8G
   walltime: "24:00:00"
@@ -373,13 +372,13 @@
   tags: [{{ sample_or_pair.gltype }}, somatic, snp_indel_caller, gatk_mutect2, {{ sample_or_pair.name }}]
   input:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
     {% if sample_or_pair.gltype == 'exome' %}
     - {{ capture_kit_bed }}
     {% endif %}
   output:
+    - {{ all_vcf }}.csi
     - {{ pass_vcf }}
-    - {{ pass_vcf }}.tbi
+    - {{ pass_vcf }}.csi
   cpu: 1
   mem: 4G
   walltime: "1:00:00"
@@ -388,6 +387,10 @@
   cmd: |
     set -eu
     set -o pipefail
+
+    bcftools index --csi --force "{{ all_vcf }}"
+    {# GATK emits a TBI for this VCF; the pipeline consumes the CSI instead. #}
+    rm -f "{{ all_vcf }}.tbi"
 
     bcftools view \
       --include 'FILTER == "PASS"' \

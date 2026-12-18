@@ -3,11 +3,13 @@
 {% if sample_or_pair.normal is defined %}
   {%- set normal_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.normal.name }}/{{ sample_or_pair.normal.name }}.{{ aligner }}.bam{% endset %}
   {%- set tumor_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/{{ sample_or_pair.tumor.name }}.{{ aligner }}.bam{% endset %}
+  {%- set samtools_stats %}{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/stats/{{ sample_or_pair.tumor.name }}.{{ aligner }}.bam_samtools_insertSize_summary.tsv{% endset %}
   {%- set temp_dir %}temp/{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
   {%- set results_dir %}{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
   {%- set input_config = "paired" %}
 {% else %}
   {%- set bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.name }}/{{ sample_or_pair.name }}.{{ aligner }}.bam{% endset %}
+  {%- set samtools_stats %}{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.name }}/stats/{{ sample_or_pair.name }}.{{ aligner }}.bam_samtools_insertSize_summary.tsv{% endset %}
   {% if sample_or_pair.subGroup|lower in ('tumor','tumour','case') %}
     {%- set temp_dir %}temp/{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
     {%- set results_dir %}{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
@@ -35,20 +37,14 @@
     - {{ constants.grandcanyon[reference].reference_fasta }}
   output:
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSmallIndels.vcf.gz
-    - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSmallIndels.vcf.gz.tbi
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSV.vcf.gz
-    - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSV.vcf.gz.tbi
     {% if input_config in ('tumor_only') %}
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.tumorSV.vcf.gz
-    - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.tumorSV.vcf.gz.tbi
     {% elif input_config in ('germline') %}
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz
-    - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz.tbi
     {% elif input_config in ('paired') %}
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz
-    - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz.tbi
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.somaticSV.vcf.gz
-    - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.somaticSV.vcf.gz.tbi
     {% endif %}
   cpus: 20
   mem: 20G
@@ -109,42 +105,45 @@
     mkdir -p "{{ results_dir }}" || true
 
     mv "{{ temp_dir }}/results/variants/candidateSmallIndels.vcf.gz" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSmallIndels.vcf.gz"
-    mv "{{ temp_dir }}/results/variants/candidateSmallIndels.vcf.gz.tbi" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSmallIndels.vcf.gz.tbi"
     mv "{{ temp_dir }}/results/variants/candidateSV.vcf.gz" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSV.vcf.gz"
-    mv "{{ temp_dir }}/results/variants/candidateSV.vcf.gz.tbi" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSV.vcf.gz.tbi"
     {% if input_config in ('tumor_only') %}
     mv "{{ temp_dir }}/results/variants/tumorSV.vcf.gz" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.tumorSV.vcf.gz"
-    mv "{{ temp_dir }}/results/variants/tumorSV.vcf.gz.tbi" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.tumorSV.vcf.gz.tbi"
     {% elif input_config in ('germline') %}
     mv "{{ temp_dir }}/results/variants/diploidSV.vcf.gz" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz"
-    mv "{{ temp_dir }}/results/variants/diploidSV.vcf.gz.tbi" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz.tbi"
     {% elif input_config in ('paired') %}
     mv "{{ temp_dir }}/results/variants/diploidSV.vcf.gz" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz"
-    mv "{{ temp_dir }}/results/variants/diploidSV.vcf.gz.tbi" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz.tbi"
     mv "{{ temp_dir }}/results/variants/somaticSV.vcf.gz" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.somaticSV.vcf.gz"
-    mv "{{ temp_dir }}/results/variants/somaticSV.vcf.gz.tbi" "{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.somaticSV.vcf.gz.tbi"
     {% endif %}
 
 
+{% set small_indel_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSmallIndels.vcf.gz{% endset %}
+{% set candidate_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSV.vcf.gz{% endset %}
 {% if input_config in ('tumor_only') %}
   {% set all_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.tumorSV.vcf.gz{% endset %}
   {% set pass_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.tumorSV.pass.vcf.gz{% endset %}
+  {% set flag_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.tumorSV.pass.flag.vcf.gz{% endset %}
 {% elif input_config in ('germline') %}
   {% set all_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.vcf.gz{% endset %}
   {% set pass_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.pass.vcf.gz{% endset %}
+  {% set flag_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.diploidSV.pass.flag.vcf.gz{% endset %}
 {% elif input_config in ('paired') %}
   {% set all_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.somaticSV.vcf.gz{% endset %}
   {% set pass_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.somaticSV.pass.vcf.gz{% endset %}
+  {% set flag_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.somaticSV.pass.flag.vcf.gz{% endset %}
 {% endif %}
 
 - name: manta_filter_pass_{{ sample_or_pair.name }}_{{ aligner }}
   tags: [{{ sample_or_pair.gltype }}, somatic, manta, flag, {{ sample_or_pair.name }}]
   input:
+    - {{ small_indel_vcf }}
+    - {{ candidate_vcf }}
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
   output:
+    - {{ small_indel_vcf }}.csi
+    - {{ candidate_vcf }}.csi
+    - {{ all_vcf }}.csi
     - {{ pass_vcf }}
-    - {{ pass_vcf }}.tbi
+    - {{ pass_vcf }}.csi
   cpus: 1
   mem: 2G
   walltime: "12:00:00"
@@ -153,6 +152,10 @@
   cmd: |
     set -eu
 
+    bcftools index --csi --force "{{ small_indel_vcf }}"
+    bcftools index --csi --force "{{ candidate_vcf }}"
+    bcftools index --csi --force "{{ all_vcf }}"
+
     bcftools view \
       --include 'FILTER == "PASS"' \
       --output-type z \
@@ -160,13 +163,61 @@
       --write-index \
       {{ all_vcf }}
 
-{#
-#
-# TODO: Add generic manta flagging/annotation, it currently would only support the pair tumor-normal configuration
-#
-#}
+
+- name: manta_sv_annot_{{ sample_or_pair.name }}_{{ aligner }}
+  tags: [{{ sample_or_pair.gltype }}, somatic, manta, flag, {{ sample_or_pair.name }}]
+  input:
+    - {{ pass_vcf }}
+    - {{ pass_vcf }}.csi
+    {% if sample_or_pair.normal is defined %}
+    - {{ normal_bam }}
+    - {{ normal_bam }}.bai
+    - {{ tumor_bam }}
+    - {{ tumor_bam }}.bai
+    {% else %}
+    - {{ bam }}
+    - {{ bam }}.bai
+    {% endif %}
+    - {{ samtools_stats }}
+  output:
+    - {{ flag_vcf }}
+    - {{ flag_vcf }}.csi
+  cpus: 4
+  mem: 4G
+  walltime: "12:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.sv_annot.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    {# Capturing the insert_size and its standard deviation from summary samtools stats file #}
+    INSERT_SIZE=$(cat {{ samtools_stats }} | tail -n 1 | cut -f9 )
+    STD_IS=$(cat {{ samtools_stats }} | tail -n 1 | cut -f11 )
+    echo -e "----------------"
+    echo ${INSERT_SIZE}
+    echo ${STD_IS}
+    echo -e "----------------"
+
+    sv_annot \
+      -p 4 \
+      -i {{ pass_vcf }} \
+      {% if input_config in ('paired') %}
+      --tumor-name {{ sample_or_pair.tumor.rgsm }} \
+      -n "{{ normal_bam }}" \
+      -t "{{ tumor_bam }}" \
+      {% elif input_config in ('tumor_only') %}
+      --tumor-name {{ sample_or_pair.tumor.rgsm }} \
+      -t "{{ bam }}" \
+      {% else %}
+      -n "{{ bam }}" \
+      {% endif %}
+      --insert-size ${INSERT_SIZE} \
+      --sigma ${STD_IS} \
+      --minmapq 15 \
+      --output {{ flag_vcf }}
 
 {% from 'modules/variant_calling/postprocessing/main.j2' import postprocess_structural_variants with context %}
-{{- postprocess_structural_variants(sample_or_pair, pass_vcf, temp_dir, results_dir, aligner, 'manta') }}
+{{- postprocess_structural_variants(sample_or_pair, flag_vcf, temp_dir, results_dir, aligner, 'manta') }}
 
 {% endmacro %}

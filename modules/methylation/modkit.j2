@@ -38,7 +38,7 @@
   input: {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed
   output:
     - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz
-    - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz.tbi
+    - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz.csi
   cpus: 1
   mem: 2G
   walltime: "8:00:00"
@@ -48,9 +48,9 @@
     set -eu
 
     bgzip {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed
-    tabix {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz
+    tabix -C {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz
 
     mv {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz {{ results_dir }}
-    mv {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz.tbi {{ results_dir }}
+    mv {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz.csi {{ results_dir }}
 
 {% endmacro %}

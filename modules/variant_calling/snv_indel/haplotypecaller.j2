@@ -136,7 +136,7 @@
     {% endfor %}
   output:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
+    - {{ all_vcf }}.csi
   walltime: "8:00:00"
   cpus: 1
   mem: 4G
@@ -170,7 +170,11 @@
     {% endif %}
   output:
     - {{ pass_vcf }}
+    - {{ pass_vcf }}.csi
+    {% if tasks[sample.gltype|capitalize+"_variant_calling_cna_caller_gatk_cnv"]|default(false) %}
+    {# GATK 4.7/htsjdk 5.0 only discovers TBI indexes; keep one for GATK-CNV inputs. #}
     - {{ pass_vcf }}.tbi
+    {% endif %}
   cpus: 4
   mem: 16G
   walltime: "8:00:00"
@@ -190,6 +194,10 @@
       --output-type z \
       --output {{ pass_vcf }} \
       --write-index
+
+    {% if tasks[sample.gltype|capitalize+"_variant_calling_cna_caller_gatk_cnv"]|default(false) %}
+    bcftools index --tbi --force "{{ pass_vcf }}"
+    {% endif %}
 
 {% from 'modules/variant_calling/postprocessing/main.j2' import postprocess_small_variants with context %}
 {{- postprocess_small_variants(sample, pass_vcf, temp_dir, results_dir, aligner, 'haplotypecaller') }}

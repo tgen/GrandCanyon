@@ -23,6 +23,7 @@
     - {{ constants.grandcanyon[reference].reference_fasta }}
   output:
     - {{ phased_vcf }}
+    - {{ phased_vcf }}.csi
   cpus: 2
   mem: 32G
   walltime: "8:00:00"

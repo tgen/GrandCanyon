@@ -36,7 +36,6 @@
     - {{ constants.grandcanyon[reference].reference_dict }}
   output:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
     {% if input.samples is not defined %}
     - {{ all_snf }}
     {% endif %}
@@ -87,14 +86,16 @@
       --regions {{ temp_dir }}/calling_intervals.bed \
       --allow-overwrite
 
+    rm -f "{{ all_vcf }}.tbi"
+
 
 - name: sniffles_filter_variants_{{ input.name }}_{{ aligner }}
   input:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
   output:
+    - {{ all_vcf }}.csi
     - {{ pass_vcf }}
-    - {{ pass_vcf }}.tbi
+    - {{ pass_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "4:00:00"
@@ -102,6 +103,8 @@
   container: {{ constants.tools.bcftools.container }}
   cmd: |
     set -eu
+
+    bcftools index --csi --force "{{ all_vcf }}"
 
     bcftools view \
       --include 'FILTER == "PASS"' \

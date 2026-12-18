@@ -45,15 +45,15 @@
       --output={{ temp_dir }}
 
     mv {{ temp_dir }}/merge_output.vcf.gz {{ all_vcf }}
-    mv {{ temp_dir }}/merge_output.vcf.gz.tbi {{ all_vcf }}.tbi
 
 
 - name: clair3_filter_variants_{{ sample.name }}_{{ aligner }}
   input:
     - {{ all_vcf }}
   output:
+    - {{ all_vcf }}.csi
     - {{ pass_vcf }}
-    - {{ pass_vcf }}.tbi
+    - {{ pass_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "4:00:00"
@@ -62,6 +62,8 @@
   cmd: |
     set -eu
     set -o pipefail
+
+    bcftools index --csi --force "{{ all_vcf }}"
 
     bcftools view \
       --include 'FILTER == "PASS"' \

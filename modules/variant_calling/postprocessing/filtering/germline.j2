@@ -9,6 +9,7 @@
 {% endif %}
 
 {% set output_vcf %}{{ vcf_prefix }}.filtered.vcf.gz{% endset %}
+{% set output_type = 'z' %}
 
 {% set exclude_filters = [] %}
 
@@ -88,6 +89,7 @@
     - {{ input_vcf }}
   output:
     - {{ output_vcf }}
+    - {{ output_vcf }}.csi
   walltime: "12:00:00"
   queue_preset: "DEFAULT"
   container: {{ constants.tools.bcftools.container }}
@@ -96,8 +98,9 @@
 
     bcftools view \
       -R {{ temp_dir }}/candidate_positions.bed \
-      -O z \
-      -o {{ output_vcf }} \
+      --output-file {{ output_vcf }} \
+      --output-type {{ output_type }} \
+      --write-index \
       {{ input_vcf }}
 
 {% endif %}

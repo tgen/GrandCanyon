@@ -120,9 +120,13 @@
   input:
     - {{ all_vcf }}
   output:
-    - {{ all_vcf }}.tbi
+    - {{ all_vcf }}.csi
     - {{ pass_vcf }}
+    - {{ pass_vcf }}.csi
+    {% if tasks[sample.gltype|capitalize+"_variant_calling_cna_caller_gatk_cnv"]|default(false) %}
+    {# GATK 4.7/htsjdk 5.0 only discovers TBI indexes; keep one for GATK-CNV inputs. #}
     - {{ pass_vcf }}.tbi
+    {% endif %}
   cpus: 1
   mem: 4G
   walltime: "4:00:00"
@@ -132,15 +136,18 @@
     set -eu
     set -o pipefail
 
-    bcftools index --tbi --force "{{ all_vcf }}"
+    bcftools index --csi --force "{{ all_vcf }}"
 
     bcftools view \
       --include 'FILTER == "PASS"' \
       --output-type z \
       --output {{ pass_vcf }} \
+      --write-index \
       {{ all_vcf }}
 
-    bcftools index --tbi --force {{ pass_vcf }}
+    {% if tasks[sample.gltype|capitalize+"_variant_calling_cna_caller_gatk_cnv"]|default(false) %}
+    bcftools index --tbi --force "{{ pass_vcf }}"
+    {% endif %}
 
 {% if sample.glprep in 'longread' and (tasks[sample.gltype|capitalize+"_variant_calling_phasing_whatshap"]|default(false) or tasks[sample.gltype|capitalize+"_variant_calling_phasing_longphase"]|default(false)) %}
   {% set phased_vcf %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.deepvariant.pass.{{ 'longphase' if tasks[sample.gltype|capitalize+"_variant_calling_phasing_longphase"]|default(false) else 'whatshap' }}.phased.vcf.gz{% endset %}

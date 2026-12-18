@@ -25,7 +25,7 @@
   reset: {{ aligner_task }}
   input:
     - {{ input_vcf }}
-    - {{ input_vcf }}.tbi
+    - {{ input_vcf }}.csi
     - {{ input_bam }}
     - {{ input_bam }}.bai
     - {{ constants.grandcanyon[reference].reference_fasta }}
@@ -57,7 +57,7 @@
     - {{ raw_phased_vcf }}
   output:
     - {{ phased_vcf }}
-    - {{ phased_vcf }}.tbi
+    - {{ phased_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "1:00:00"
@@ -71,9 +71,8 @@
     bcftools view \
       --output-type z \
       --output {{ phased_vcf }} \
+      --write-index \
       {{ raw_phased_vcf }}
-
-    bcftools index --tbi --force {{ phased_vcf }}
 
 {% endmacro %}
 

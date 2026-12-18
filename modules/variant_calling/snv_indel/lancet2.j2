@@ -82,7 +82,7 @@
     {% endfor %}
   output:
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
+    - {{ all_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "24:00:00"
@@ -114,13 +114,13 @@
   input:
     - {{ reference_fasta }}
     - {{ all_vcf }}
-    - {{ all_vcf }}.tbi
+    - {{ all_vcf }}.csi
     {% if sample_or_pair.gltype == 'exome' %}
     - {{ capture_kit_bed }}
     {% endif %}
   output:
     - {{ pass_vcf }}
-    - {{ pass_vcf }}.tbi
+    - {{ pass_vcf }}.csi
   cpus: 1
   mem: 2G
   walltime: "1:00:00"

@@ -5,7 +5,7 @@
   input: {{ input_vcf }}
   output:
     - {{ output_vcf }}
-    - {{ output_vcf }}.tbi
+    - {{ output_vcf }}.csi
   walltime: "8:00:00"
   cpus: 2
   mem: 4G
@@ -122,7 +122,6 @@
   output:
     - {{ output_vcf }}
     - {{ output_vcf }}.csi
-    - {{ output_vcf }}.tbi
   walltime: "8:00:00"
   cpus: 2
   mem: 4G
@@ -162,12 +161,8 @@
       --threads 2 \
       --exclude 'N_ALT==0' \
       --output-type z \
-      --output {{ temp_dir }}/{{ rna_sample.name }}_DnaVarInRNA_norm.vcf.gz
-
-    bcftools index \
-      --threads 2 \
-      --tbi \
-      {{ temp_dir }}/{{ rna_sample.name }}_DnaVarInRNA_norm.vcf.gz
+      --output {{ temp_dir }}/{{ rna_sample.name }}_DnaVarInRNA_norm.vcf.gz \
+      --write-index
 
     {#
     ## Create a new template DNA VCF the provides the full list of variants from the mergeVCF

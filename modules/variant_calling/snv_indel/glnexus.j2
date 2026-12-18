@@ -20,7 +20,9 @@
     {% for member in family.parents %}
     - {{ member.gltype }}/constitutional_variant_calls/deepvariant/{{ member.name }}_{{ aligner }}/{{ member.name }}.{{ aligner }}.deepvariant.all.g.vcf.gz
     {% endfor %}
-  output: {{ output_vcf }}
+  output:
+    - {{ output_vcf }}
+    - {{ output_vcf }}.csi
   cpus: 8
   mem: 40G
   walltime: "8:00:00"
@@ -48,9 +50,8 @@
     bcftools view \
       --output-type z \
       --output-file {{ output_vcf }} \
+      --write-index \
       -
-
-    bcftools index {{ output_vcf }}
 
 {% if tasks[taskPrefix+"_variant_calling_joint_variant_calling_somalier"] | default(true) %}
   {{- somalier(family, 'glnexus', output_vcf) }}
@@ -64,7 +65,9 @@
   input:
     - {{ output_vcf }}
     - {{ ped_file }}
-  output: {{ filtered_vcf }}
+  output:
+    - {{ filtered_vcf }}
+    - {{ filtered_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "4:00:00"
@@ -77,7 +80,11 @@
       bcftools view \
         -i '(FMT/GT[0]="ref" && FMT/GT[1]="ref") && (FMT/GT[2]="het" & FMT/VAF[2]>30 & FMT/VAF[2]<70)' - | \
       bcftools view \
-        -e 'FMT/DP[2]>98 || FMT/DP<=20 || FMT/AD[0-1:1]>1' -O z -o {{ filtered_vcf }} - 
+        -e 'FMT/DP[2]>98 || FMT/DP<=20 || FMT/AD[0-1:1]>1' \
+        --output-type z \
+        --output-file {{ filtered_vcf }} \
+        --write-index \
+        -
 
 {% endif %}
 

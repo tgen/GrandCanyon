@@ -147,9 +147,9 @@
   input:
     - {{ all_vcf }}
   output:
-    - {{ all_vcf }}.tbi
+    - {{ all_vcf }}.csi
     - {{ pass_vcf }}
-    - {{ pass_vcf }}.tbi
+    - {{ pass_vcf }}.csi
   cpus: 1
   mem: 4G
   walltime: "8:00:00"
@@ -159,7 +159,7 @@
     set -eu
     set -o pipefail
 
-    bcftools index --tbi --force "{{ all_vcf }}"
+    bcftools index --csi --force "{{ all_vcf }}"
 
     bcftools view \
       --include 'FILTER == "PASS"' \

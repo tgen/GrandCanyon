@@ -61,4 +61,20 @@
     mv {{ results_dir }}/{{ sample.name }}.{{ sample.rgsm }}.depth.bw {{ results_dir }}/{{ sample.name }}.hificnv.depth.bw
     mv {{ results_dir }}/{{ sample.name }}.{{ sample.rgsm }}.vcf.gz {{ results_dir }}/{{ sample.name }}.hificnv.vcf.gz
 
+- name: hifi_cnv_index_{{ sample.name }}_{{ aligner }}
+  input:
+    - {{ results_dir }}/{{ sample.name }}.hificnv.vcf.gz
+  output:
+    - {{ results_dir }}/{{ sample.name }}.hificnv.vcf.gz.csi
+  cpus: 1
+  mem: 2G
+  walltime: "1:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.bcftools.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    bcftools index --csi --force "{{ results_dir }}/{{ sample.name }}.hificnv.vcf.gz"
+
 {% endmacro %}

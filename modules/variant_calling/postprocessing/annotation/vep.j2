@@ -39,7 +39,7 @@
     - {{ constants.grandcanyon[reference].reference_fasta }}
   output:
     - {{ final_vcf_prefix }}.vep.full.vcf.gz
-    - {{ final_vcf_prefix }}.vep.full.vcf.gz.tbi
+    - {{ final_vcf_prefix }}.vep.full.vcf.gz.csi
   walltime: "8:00:00"
   cpus: 4
   mem: 16G
@@ -93,7 +93,7 @@
         --canonical \
         --flag_pick_allele_gene
 
-    tabix {{ final_vcf_prefix }}.vep.full.vcf.gz
+    tabix -C {{ final_vcf_prefix }}.vep.full.vcf.gz
 
 - name: vep_con_{{ variant_caller }}_{{ sample_or_pair.name }}_{{ aligner }}
   tags: [{{ sample_or_pair.gltype }}, annotate_vcfs, {{ variant_caller }}, {{ sample_or_pair.name }}]
@@ -106,7 +106,7 @@
     - {{ constants.grandcanyon[reference].reference_fasta }}
   output:
     - {{ final_vcf_prefix }}.vep.pick.vcf.gz
-    - {{ final_vcf_prefix }}.vep.pick.vcf.gz.tbi
+    - {{ final_vcf_prefix }}.vep.pick.vcf.gz.csi
   walltime: "8:00:00"
   cpus: 4
   mem: 16G
@@ -161,7 +161,7 @@
         --canonical \
         --pick_allele_gene
 
-    tabix {{ final_vcf_prefix }}.vep.pick.vcf.gz
+    tabix -C {{ final_vcf_prefix }}.vep.pick.vcf.gz
 
 {% endmacro %}
 
