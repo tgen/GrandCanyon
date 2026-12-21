@@ -13,7 +13,7 @@
     {% endfor %}
   output:
     - {{ output_vcf }}
-    - {{ output_vcf }}.tbi
+    - {{ output_vcf }}.csi
   walltime: "8:00:00"
   cpus: 4
   mem: 4G
@@ -33,9 +33,8 @@
       --threads 4 \
       --output-type b \
       --output-file "{{ output_bcf }}" \
+      --write-index \
       "{{ input_vcf }}"
-
-    bcftools index --threads 4 --force "{{ output_bcf }}"
 
     {% for db in constants.grandcanyon[reference].annotation_databases %}
     bcftools annotate \
@@ -47,21 +46,20 @@
       {% endif %}
       --output-type b \
       --output "{{ temp_dir }}/tempout.bcf" \
+      --write-index \
       "{{ output_bcf }}"
 
     {# move tempout to tempin for next step #}
     mv "{{ temp_dir }}/tempout.bcf" "{{ output_bcf }}"
-
-    bcftools index --threads 4 --force "{{ output_bcf }}"
+    mv "{{ temp_dir }}/tempout.bcf.csi" "{{ output_bcf }}.csi"
     {% endfor %}
 
     bcftools view \
     --threads 4 \
     --output-type z \
     --output-file "{{ output_vcf }}" \
+    --write-index \
     "{{ output_bcf }}"
-
-    bcftools index --threads 4 --tbi --force "{{ output_vcf }}"
 
 {% else %}
   {% set log_msg %}bcftools annotation was enabled, but no annotation databases were found so this task was skipped{% endset %}

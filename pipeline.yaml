@@ -7,7 +7,7 @@ __pipeline__:
 constants:
   tools:
     agat:
-      container: quay.io/biocontainers/agat:1.5.1--pl5321hdfd78af_0
+      container: quay.io/biocontainers/agat:1.7.0--pl5321hdfd78af_0
     arriba:
       container: quay.io/biocontainers/arriba:2.5.1--h87b9561_0
       digest: b6d1a25f9beacadeef6186eb05a2e754fa2462392620a2c98f03505f15605cc4
@@ -43,15 +43,15 @@ constants:
       container: ghcr.io/tgen/containers/cnvear:0.4.1
       digest: 7caabd0c91d241090ceff9e3d9a616e71a8e65d17a41c66b0d2fb02113ad1ea4
     cnvkit:
-      container: quay.io/biocontainers/cnvkit:0.9.13--pyhdfd78af_0
+      container: quay.io/biocontainers/cnvkit:0.9.14--pyhdfd78af_0
     compleasm:
-      container: quay.io/biocontainers/compleasm:0.2.7--pyh7e72e81_1
+      container: quay.io/biocontainers/compleasm:0.2.10--pyhdfd78af_1
     ctat_lr:
       container: trinityctat/ctat_lr_fusion:1.6.1
     cutesv:
       container: quay.io/biocontainers/cutesv:2.1.4--pyhdfd78af_1
     deepsomatic:
-      container: google/deepvariant:deepsomatic-1.10.0-gpu
+      container: google/deepsomatic:1.11.0-gpu
     deeptrio:
       container: google/deepvariant:deeptrio-1.10.0-gpu
     deepvariant:
@@ -70,18 +70,18 @@ constants:
     flair:
       container: brookslab/flair:3.0.0
     flye:
-      container: quay.io/biocontainers/flye:2.9.6--py311h2de2dd3_0
+      container: quay.io/biocontainers/flye:2.9.7--py311h93bbee8_0
     freebayes:
       container: quay.io/biocontainers/freebayes:1.3.10--hbefcdb2_0
     gatk:
-      container: broadinstitute/gatk:4.5.0.0
+      container: broadinstitute/gatk:4.7.0.0
     gffread:
-      container: quay.io/biocontainers/gffread:0.12.7--h077b44d_6
+      container: quay.io/biocontainers/gffread:0.12.9--hf426362_0
     glnexus:
       container: ghcr.io/dnanexus-rnd/glnexus:v1.4.3
       digest: ce6fecf59dddc6089a8100b31c29c1e6ed50a0cf123da9f2bc589ee4b0c69c8e
     gtftogenepred:
-      container: quay.io/biocontainers/ucsc-gtftogenepred:469--h664eb37_1
+      container: quay.io/biocontainers/ucsc-gtftogenepred:502--ha7d8dd5_0-amd64
     hifiasm:
       container: quay.io/biocontainers/hifiasm:0.25.0--h5ca1c30_0
     hificnv:
@@ -93,7 +93,7 @@ constants:
     isomatch:
       container: ghcr.io/tgen/containers/isomatch:0.7.0
     isoquant:
-      container: quay.io/biocontainers/isoquant:4.1.0--pyh106432d_0
+      container: quay.io/biocontainers/isoquant:4.2.0--pyh106432d_0
     isoseq:
       container: quay.io/biocontainers/isoseq:26.2.0--h9ee0642_0
     jaffa:
@@ -101,8 +101,6 @@ constants:
       digest: d3c14c57e9b366b3c59b585517ccd7df28db00f9112411e010ce29a4641d8770
     lancet2:
       container: ghcr.io/tgen/containers/lancet2:2.9.0_main_7b33422eaa
-    liftover:
-      container: quay.io/biocontainers/ucsc-liftover:482--h0b57e2e_0
     liftover_vcf:
       container: quay.io/biocontainers/bcftools-liftover-plugin:1.22--hb66fcc3_0
     longphase:
@@ -111,11 +109,11 @@ constants:
       container: ghcr.io/tgen/containers/manta:1.6.0-23082819
       digest: 8413ec3da1e20da9f0cc9544722c7e9d30135f4ee0aa8092b67fc74c782913a3
     medaka:
-      container: quay.io/biocontainers/medaka:2.2.2--py312h3050eb1_0
+      container: quay.io/biocontainers/medaka:2.3.0--py312h3050eb1_0
     merqury:
       container: /home/tgenref/containers/merqury_1.3.sif
     methbat:
-      container: quay.io/biocontainers/methbat:1.1.0--h9ee0642_0
+      container: quay.io/biocontainers/methbat:1.2.0--h9ee0642_0
     minigraph:
       container: quay.io/biocontainers/minigraph:0.21--he4a0461_1
     minibwa:
@@ -129,17 +127,17 @@ constants:
     msisensor:
       container: quay.io/biocontainers/msisensor-pro:1.3.0--hd979922_1
     multiqc:
-      container: quay.io/biocontainers/multiqc:1.31--pyhdfd78af_0
+      container: quay.io/biocontainers/multiqc:1.35--pyhdfd78af_2
     mutation_burden:
       container: ghcr.io/tgen/containers/mutation-burden:1.2.4_20260623
     oarfish:
-      container: quay.io/biocontainers/oarfish:0.13.0--hd727d2a_0
+      container: quay.io/biocontainers/oarfish:0.14.0--hd727d2a_0
     pbalign:
-      container: ghcr.io/tgen/containers/pblab:20261201b
+      container: ghcr.io/tgen/containers/pblab:20261210
     pbdv:
-      container: ghcr.io/tgen/containers/pblab:20261201b
+      container: ghcr.io/tgen/containers/pblab:20261210
     pbhifiasm:
-      container: ghcr.io/tgen/containers/pblab:20261201b
+      container: ghcr.io/tgen/containers/pblab:20261210
     pbmm2:
       container: quay.io/biocontainers/pbmm2:26.2.99--h9ee0642_0
     pbpigeon:
@@ -161,23 +159,21 @@ constants:
     rastair:
       container: quay.io/biocontainers/rastair:2.2.0--hd9d0f32_0
     riker:
-      container: quay.io/biocontainers/riker:0.5.0--hec9b1f2_0
+      container: quay.io/biocontainers/riker:0.5.1--hec9b1f2_0
     salmon:
-      container: quay.io/biocontainers/salmon:2.3.2--hfa8f182_0
+      container: quay.io/biocontainers/salmon:2.13.0--hfa8f182_0-amd64
     samtools:
       container: quay.io/biocontainers/samtools:1.25--h9dcdb79_0
     savana:
       container: quay.io/biocontainers/savana:1.3.8--pyhdfd78af_0
     seqkit:
-      container: quay.io/biocontainers/seqkit:2.8.2--h9ee0642_1
+      container: quay.io/biocontainers/seqkit:2.14.0--hb192632_0
     seqtk:
       container: quay.io/biocontainers/seqtk:1.5--h577a1d6_1
     severus:
       container: quay.io/biocontainers/severus:1.7--pyhdfd78af_0
-    shasta:
-      container: quay.io/biocontainers/shasta:0.11.1--h4ac6f70_2
     sigprofiler:
-      container: quay.io/biocontainers/sigprofilerassignment:1.1.4--pyh106432d_0
+      container: quay.io/biocontainers/sigprofilerassignment:1.1.6--pyh106432d_0
     snpsniffer:
       container: ghcr.io/tgen/containers/snpsniffer:7.0.2
       digest: 09a8aed0fd1b8662a431bbe6893e5f9148a45f64d0930fb5e0407d41d95d7209 
@@ -196,14 +192,14 @@ constants:
       container: ghcr.io/tgen/containers/strelka:2.9.10-23080711
       digest: e4c48b1470f2524da5734ebd84232446feec0e332b28e08c8997c3f21dffdc8e
     subread:
-      container: quay.io/biocontainers/subread:2.0.6--he4a0461_0
+      container: quay.io/biocontainers/subread:2.1.1--h577a1d6_0
     thred:
       container: ghcr.io/tgen/containers/thred:1.1.0-23080712
     trgt:
-      container: quay.io/biocontainers/trgt:5.0.0--h9ee0642_0
+      container: quay.io/biocontainers/trgt:5.1.0--h9ee0642_0
     vardict:
-      container: quay.io/biocontainers/vardict-java:1.8.3--hdfd78af_0
-      digest: 4069c082c97470bce4a07f228dbf74b6ea3fc5c4eaa93ba76d2826a496ca3c44
+      container: quay.io/biocontainers/vardict-java:1.8.4--hdfd78af_0
+      digest: b81ee1c818ad3b64de21137b3d7c0d4c6367205f719562d6b3a81e639dbb04f3
     vcfmerger:
       container: ghcr.io/tgen/containers/vcfmerger2:0.10.4
       digest: 3e68b14b1395754324e0bc9968c4b228868baa7fd1e8c19f08a5d32413b0d4bf
@@ -441,6 +437,8 @@ constants:
     ont_resources: /home/tgenref/instrument_resources/ont
     lineages: /home/tgenref/multi_species_resources/tool_specific_resources/busco_lineages
     required_scripts:
+      centromere_crop: centromere_crop.py
+      cna_seg_extend: seg_extend.py
       germline_variant_filter_Rscript: germline_variant_filter.R
       plotSamStats_Rscript: summarize_samstats.R
       stats2json: samStats2json.py
