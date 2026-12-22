@@ -1,0 +1,107 @@
+{% macro pbalign(sample) %}
+
+{#
+# pbalign - PacBio pblab HiFi mapper/aligner (pblab 20261201b)
+# Replaces the minimap2/pbmm2 alignment path for HiFi reads.
+# Index is generated once per reference by prepare_pbalign_index() (utilities/prepare_resources.j2)
+# and stored as constants.grandcanyon[<reference>].pbalign_index (<fasta basename>.pai).
+#
+## Usage (pblab docs)
+# pbalign index -j <threads> [--preset HIFI|CONTIG|TRANSCRIPT] <reference.fasta> <reference.pai>   # once per reference
+# pbalign align -j <threads> [--preset HIFI] [--sort] [--bam-index BAI|CSI|NONE] <reference.pai> <in.bam|fofn> <out.aligned.bam|cram>
+#
+## Notes
+# - pbalign is HiFi-native; reads are aligned with the HIFI preset (the default).
+# - Reads are fed directly as uBAM (temp/ubams/) or FASTQ (temp/fastqs/); multiple files are
+#   passed via a fofn (a fofn must contain a single format). A single input file is passed
+#   directly without a fofn.
+# - BAM input preserves the uBAM @RG lines; no samtools addreplacerg is applied.
+# - Output is a sorted CRAM written by pbalign itself (--sort) with a CRAI index.
+#   pbsamoa writes CRAM 3.1 by default; htslib/samtools >= 1.12 can read it.
+# - The temp BAM (pbalign_samtools_create_temp_bam_*) remains the documented input of pbdv
+#   and the pblab SV caller.
+#}
+{% set temp_dir %}temp/{{ sample.gltype }}/alignment/pbalign/{{ sample.name }}{% endset %}
+{% set results_dir %}{{ sample.gltype }}/alignment/pbalign/{{ sample.name }}{% endset %}
+
+{% set read_inputs = [] %}
+{% for rgid, rg in sample.read_groups.items() %}
+  {% for file in rg.data_files %}
+    {% if file.fileType == 'ubam' %}
+      {% do read_inputs.append('temp/ubams/' ~ file.basename) %}
+    {% else %}
+      {% do read_inputs.append('temp/fastqs/' ~ file.basename) %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
+- name: pbalign_{{ sample.name }}
+  reset: predecessors
+  input:
+    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ constants.grandcanyon[reference].pbalign_index }}
+    {% for path in read_inputs %}
+    - {{ path }}
+    {% endfor %}
+  output:
+    - {{ results_dir }}/{{ sample.name }}.pbalign.cram
+    - {{ results_dir }}/{{ sample.name }}.pbalign.cram.crai
+  cpus: 20
+  mem: 80G
+  walltime: "8:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.pbalign.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    mkdir -p {{ results_dir }}
+    mkdir -p {{ temp_dir }}
+
+    {% if read_inputs | length > 1 %}
+    printf '%s\n' \
+      {% for path in read_inputs %}
+      {{ path }} \
+      {% endfor %}
+      > {{ temp_dir }}/{{ sample.name }}.pbalign.fofn
+    {% set reads_arg %}{{ temp_dir }}/{{ sample.name }}.pbalign.fofn{% endset %}
+    {% else %}
+    {% set reads_arg %}{{ read_inputs[0] }}{% endset %}
+    {% endif %}
+
+    pbalign align \
+      -j 20 \
+      --max-memory 80G \
+      --sort \
+      --bam-index BAI \
+      {{ constants.grandcanyon[reference].pbalign_index }} \
+      {{ reads_arg }} \
+      {{ results_dir }}/{{ sample.name }}.pbalign.cram
+
+- name: pbalign_samtools_create_temp_bam_{{ sample.name }}
+  tags: [{{ sample.gltype }}, alignment, dna_alignment, pbalign, {{ sample.name }}]
+  input:
+    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ results_dir }}/{{ sample.name }}.pbalign.cram
+    - {{ results_dir }}/{{ sample.name }}.pbalign.cram.crai
+  output:
+    - {{ temp_dir }}/{{ sample.name }}.pbalign.bam
+    - {{ temp_dir }}/{{ sample.name }}.pbalign.bam.bai
+  walltime: "4:00:00"
+  cpus: 8
+  mem: 8G
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.samtools.container }}
+  cmd: |
+
+    samtools view \
+      -@ 8 \
+      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --no-PG \
+      -o {{ temp_dir }}/{{ sample.name }}.pbalign.bam \
+      --write-index \
+      {{ results_dir }}/{{ sample.name }}.pbalign.cram
+
+    samtools index -@8 {{ temp_dir }}/{{ sample.name }}.pbalign.bam
+
+{% endmacro %}

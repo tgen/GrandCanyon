@@ -1,0 +1,70 @@
+{% macro arriba(sample) %}
+
+{%- set temp_dir %}temp/{{ sample.gltype }}/fusions/arriba/{{ sample.name }}{% endset %}
+{%- set results_dir %}{{ sample.gltype }}/fusions/arriba/{{ sample.name }}{% endset %}
+
+{# Arriba requires the chimeric-aware sorted, markduplicated, indexed STAR BAM from the STAR RNA alignment #}
+{% set star_bam %}temp/{{ sample.gltype }}/quant/star/{{ sample.name }}/{{ sample.name }}.star.bam{% endset %}
+{% set star_bai %}{{ star_bam }}.bai{% endset %}
+
+{% if constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
+  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
+{% else %}
+  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
+{% endif %}
+
+{# blacklist / protein domains / known fusions bundled in the container are hg38-only #}
+{% set arriba_db %}/usr/local/var/lib/arriba{% endset %}
+
+{% if tasks['RNA_transcriptome_fusion_caller_arriba']|default(false) %}
+  {% if not tasks['RNA_alignment_rna_alignment_STAR']|default(false) %}
+    {% set log_msg %}arriba was enabled for {{ sample.name }}, but the STAR RNA alignment (RNA_alignment_rna_alignment_STAR) is not enabled{% endset %}
+    {{ log(log_msg, level='WARNING') }}
+  {% elif reference != 'grch38' %}
+    {% set log_msg %}arriba was enabled for {{ sample.name }}, but reference [{{ reference }}] is not supported by the bundled Arriba reference files{% endset %}
+    {{ log(log_msg, level='WARNING') }}
+  {% else %}
+- name: arriba_{{ sample.name }}
+  tags: [{{ sample.gltype }}, transcriptome, fusion_caller, arriba, {{ sample.name }}]
+  input:
+    - {{ star_bam }}
+    - {{ star_bai }}
+    - {{ constants.grandcanyon[reference].gtf }}
+    - {{ reference_fasta }}
+  output:
+    - {{ results_dir }}/{{ sample.name }}.arriba.fusions.tsv
+  cpus: 10
+  mem: 40G
+  walltime: "8:00:00"
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.arriba.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    rm -rf {{ temp_dir }}
+    mkdir -p {{ temp_dir }}
+    mkdir -p {{ results_dir }}
+
+    arriba \
+      -x {{ star_bam }} \
+      -o {{ results_dir }}/{{ sample.name }}.arriba.fusions.tsv \
+      -g {{ constants.grandcanyon[reference].gtf }} \
+      -a {{ reference_fasta }} \
+      -b {{ arriba_db }}/blacklist_hg38_GRCh38_v2.5.1.tsv.gz \
+      -p {{ arriba_db }}/protein_domains_hg38_GRCh38_v2.5.1.gff3 \
+      -k {{ arriba_db }}/known_fusions_hg38_GRCh38_v2.5.1.tsv.gz
+
+    draw_fusions.R \
+      -f {{ results_dir }}/{{ sample.name }}.arriba.fusions.tsv \
+      -g {{ arriba_db }}/protein_domains_hg38_GRCh38_v2.5.1.gff3 \
+      -B {{ arriba_db }}/cytobands_hg38_GRCh38_v2.5.1.tsv \
+      -i {{ star_bam }} || true
+
+    if [ -f fusions.pdf ]; then
+      mv fusions.pdf {{ results_dir }}/{{ sample.name }}.arriba.fusions.pdf
+    fi
+  {% endif %}
+{% endif %}
+
+{% endmacro %}
