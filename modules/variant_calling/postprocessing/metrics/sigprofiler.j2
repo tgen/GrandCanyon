@@ -81,6 +81,25 @@
         --context_type "DINUC"
       fi
 
+    if [ -e {{ temp_vcf_dir }}/output/ID ]; then
+      mkdir -p {{ results_dir }}/ID
+      SigProfilerAssignment cosmic_fit \
+        {% if sample_or_pair.gltype == 'exome' %}
+        {{ temp_vcf_dir }}/output/ID/{{ sample_or_pair.name }}.ID83.exome \
+        {% else %}
+        {{ temp_vcf_dir }}/output/ID/{{ sample_or_pair.name }}.ID83.all \
+        {% endif %}
+        {{ results_dir }}/ID \
+        --genome_build GRCh38 \
+        --cosmic_version 3.5 \
+        --input_type matrix \
+        --collapse_to_SBS96 False \
+        {% if sample_or_pair.gltype == 'exome' %}
+        --exome True \
+        {% endif %}
+        --context_type "ID"
+    fi
+
 {% else %}
   {% set log_msg %}sigprofiler was enabled, but the sigprofiler ref_dir was not defined for {{ reference }}{% endset %}
   {{ log(log_msg, level='WARNING') }}

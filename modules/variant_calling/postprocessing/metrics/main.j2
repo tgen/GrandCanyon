@@ -30,7 +30,7 @@
   {% endif %}
 
   {% if tasks[sample_or_pair.gltype|capitalize+"_sample_metrics_sigprofiler"]|default(false) %}
-    {{- sigprofiler(sample_or_pair, input_vcf, variant_caller, aligner) }}
+    {{- sigprofiler(sample_or_pair, input_vcf, aligner, variant_caller) }}
   {% endif %}
 
 {% endif %}
