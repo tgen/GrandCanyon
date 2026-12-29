@@ -54,12 +54,13 @@
 
 {% set temp_dir %}temp/{{ sample.gltype }}/alignment/minimap2/{{ sample.name }}{% endset %}
 {% set results_dir %}{{ sample.gltype }}/alignment/minimap2/{{ sample.name }}{% endset %}
+{% set aligner_reference = sample.aligner_references['minimap2'] %}
 
 {% for rgid, rg in sample.read_groups.items() %}
 - name: minimap2_{{ sample.name }}_{{ rgid | replace("/", "_") }}
   reset: predecessors
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     {% for file in rg.data_files %}
     - temp/fastqs/{{ file.basename.split('.fastq.gz')[0] | replace(".", "_") }}.fastq.gz
     {% if file.fastqCode == 'duplex' %}
@@ -108,7 +109,7 @@
       {% if constants.grandcanyon[reference].reference_alts is defined %}
       --alt {{ constants.grandcanyon[reference].reference_alts }} \
       {% endif %}
-      {{ constants.grandcanyon[reference].reference_fasta }} \
+      {{ aligner_reference.fasta }} \
       {% for file in rg.data_files %}
       temp/fastqs/{{ file.basename.split('.fastq.gz')[0] | replace(".", "_") }}.fastq.gz \
       {% if file.fastqCode == 'duplex' %}
@@ -121,7 +122,7 @@
       - \
     | samtools sort \
       --threads 20 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       -T {{ temp_dir }}/st_sort_temp/{{ rg.rgid | replace("/", "_") }} \
       {% if sample.read_groups.values() | groupby('rgid') | length > 1 %}
       -o {{ temp_dir }}/{{ rg.rgid | replace("/", "_") }}/{{ sample.name }}_{{ rgid | replace("/", "_") }}.cram \
@@ -139,7 +140,7 @@
   tags: [{{ sample.gltype }}, alignment, dna_alignment, bwa, {{ sample.name }}]
   reset: predecessors
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   {% for rgid, rg in sample.read_groups.items() %}
     - {{ temp_dir }}/{{ rg.rgid | replace("/", "_") }}/{{ sample.name }}_{{ rgid | replace("/", "_") }}.cram
     - {{ temp_dir }}/{{ rg.rgid | replace("/", "_") }}/{{ sample.name }}_{{ rgid | replace("/", "_") }}.cram.crai
@@ -162,7 +163,7 @@
     #}
     samtools merge \
       --threads 4 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       -c \
       -f \
       --write-index \
@@ -180,7 +181,7 @@
 - name: minimap2_samtools_create_temp_bam_{{ sample.name }}
   tags: [{{ sample.gltype }}, alignment, dna_alignment, bwa, {{ sample.name }}]
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ results_dir }}/{{ sample.name }}.minimap2.cram
     - {{ results_dir }}/{{ sample.name }}.minimap2.cram.crai
   output:
@@ -195,7 +196,7 @@
 
     samtools view \
       -@ 8 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --no-PG \
       -o {{ temp_dir }}/{{ sample.name }}.minimap2.bam \
       --write-index \

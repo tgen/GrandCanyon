@@ -31,7 +31,7 @@
 
 {% endfor %}
 
-{%- for sample in samples.values() if sample.gltype in ('exome','genome') and sample.assayCode in 'WTAPS' %}
+{%- for sample in samples.values() if sample.gltype in ('exome','genome') and sample.is_methylated|default(false) %}
 
   {% for aligner in sample.aligners %}
 

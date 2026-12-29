@@ -92,11 +92,8 @@
 
 {% endif %}
 
-{% if sample.gltype == 'rna' and constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-{% else %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-{% endif %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
+{% set reference_fasta = aligner_reference.fasta %}
 
 - name: samtools_stats_{{ task }}
   tags: [{{ sample.gltype }}, quality_control, stats, samtools_stats, {{ sample.name }}]
@@ -203,7 +200,7 @@
   {% endif %}
   walltime: "8:00:00"
   cpus: 4
-  mem: 16G
+  mem: 32G
   queue_preset: "DEFAULT"
   container: {{ constants.tools.R.container }}
   cmd: |
@@ -383,11 +380,8 @@
   {% set error_metrics_json %}{{ error_metrics }}.json{% endset %}
   {% set quality_yield_metrics_json %}{{ quality_yield_metrics }}.json{% endset %}
 
-  {% if sample.gltype == 'rna' and constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-    {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-  {% else %}
-    {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-  {% endif %}
+  {% set aligner_reference = sample.aligner_references[aligner] %}
+  {% set reference_fasta = aligner_reference.fasta %}
 
 - name: gatk_collectmultiplemetrics_{{ task }}
   tags: [{{ sample.gltype }}, quality_control, stats, gatk_CollectMultipleMetrics, {{ sample.name }}]
@@ -493,7 +487,7 @@
 {% endmacro %}
 
 {% macro bam_qc_snpsniffer_geno(sample, libraryCount, sample_lb, taskPrefix=taskPrefix, aligner=aligner, bam_level=true) %}
-{% if tasks[taskPrefix+"_quality_control_genotype_concordance_snpSniffer"]|default(false) and constants.grandcanyon[reference].snpSniffer_sites is defined %}
+{% if tasks[taskPrefix+"_quality_control_genotype_concordance_snpSniffer"]|default(false) and constants.grandcanyon[reference].snpSniffer_sites is defined and not sample.is_methylated|default(false) %}
 
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
 
@@ -514,13 +508,9 @@
   {% set json %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.{{ alignment_format }}.snpSniffer_HetRate_Summary.json{% endset %}
   {% set output %}{{ results_dir }}/{{ bam|basename }}.snpSniffer_HetRate_Summary.tsv{% endset %}
 
-{% if sample.gltype == 'rna' and constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-  {% set reference_dict %}{{ constants.grandcanyon[reference].reference_fasta_no_alt | replace('.fa','.dict') }}{% endset %}
-{% else %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-  {% set reference_dict %}{{ constants.grandcanyon[reference].reference_dict }}{% endset %}
-{% endif %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
+{% set reference_fasta = aligner_reference.fasta %}
+{% set reference_dict = aligner_reference.dict %}
 - name: snpsniffer_geno_{{ task }}
   tags: [{{ sample.gltype }}, quality_control, genotype_concordance, snpSniffer, {{ sample.name }}]
   input:
@@ -608,11 +598,8 @@
   {% set bam %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram{% endset %}
   {% set bam_index %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram.crai{% endset %}
 
-  {% if sample.gltype == 'rna' and constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-    {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-  {% else %}
-    {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-  {% endif %}
+  {% set aligner_reference = sample.aligner_references[aligner] %}
+  {% set reference_fasta = aligner_reference.fasta %}
 
 - name: riker_multi_{{ task }}
   tags: [{{ sample.gltype }}, quality_control, stats, gatk_CollectMultipleMetrics, {{ sample.name }}]

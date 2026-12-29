@@ -1,6 +1,8 @@
 {% from 'modules/variant_calling/postprocessing/phasing.j2' import haplotag_from with context %}
 
 {% macro dysgu(sample_or_pair, aligner) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {% if sample_or_pair.normal.phased_vcf is defined %}
@@ -40,63 +42,17 @@
     {%- set mode_type = 'nanopore-r10' %}
   {% endif %}
 {% endif %}
-{%- set discordant_bam %}{{ temp_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.discordant.bam{% endset %}
-{%- set discordant_cram %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.discordant.cram{% endset %}
 {%- set temp_all_vcf %}{{ temp_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.dysgu.all.vcf{% endset %}
 {%- set temp_pass_vcf %}{{ temp_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.dysgu.pass.vcf{% endset %}
 {%- set all_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.dysgu.all.vcf.gz{% endset %}
 {%- set pass_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.dysgu.pass.vcf.gz{% endset %}
-
-{#
-{% if rgpl in ['ONT', 'PACBIO'] %}
-  {%- set input_type = "long_read" %}
-{% else %}
-  {%- set input_type = "short_read" %}
-{% endif %}
-{% if input_type == "short_read" %}
-- name: dysgu_fetch_{{ sample_or_pair.name }}_{{ aligner }}
-  input:
-    - {{ bam }}
-    - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-  output:
-    - {{ discordant_bam }}
-  cpus: 8
-  mem: 32G
-  walltime: "8:00:00"
-  queue_preset: "DEFAULT"
-  container: {{ constants.tools.dysgu.container }}
-  cmd: |
-    set -eu
-    set -o pipefail
-
-    rm -r {{ temp_dir }} || true
-    mkdir -p {{ temp_dir }}
-    mkdir -p {{ results_dir }}
-
-    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ constants.grandcanyon[reference].reference_dict }} |\
-      sed 's/SN://;s/LN://' |\
-      awk '{ OFS="\t" ; print $2,0,$3-1 }' \
-      > {{ temp_dir }}/calling_intervals.bed
-
-    dysgu fetch \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
-      --output {{ discordant_bam }} \
-      --search {{ temp_dir }}/calling_intervals.bed \
-      --procs 8 \
-      --overwrite \
-      --pl 'pe' \
-      {{ temp_dir }} {{ bam }}
-
-{% endif %}
-#}
 
 - name: dysgu_call_{{ sample_or_pair.name }}_{{ aligner }}
   reset: predecessors
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ temp_all_vcf }}
   cpus: 8
@@ -108,18 +64,13 @@
     set -eu
     set -o pipefail
 
-    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ constants.grandcanyon[reference].reference_dict }} |\
-      sed 's/SN://;s/LN://' |\
-      awk '{ OFS="\t" ; print $2,0,$3-1 }' \
-      > {{ temp_dir }}/calling_intervals.bed
-
     dysgu call \
       --svs-out {{ temp_all_vcf }} \
       --out-format vcf \
       --mode "{{ mode_type }}" \
       --procs 8 \
       --overwrite \
-      {{ constants.grandcanyon[reference].reference_fasta }} \
+      {{ aligner_reference.fasta }} \
       {{ temp_dir }} \
       {{ bam }}
 
@@ -160,6 +111,7 @@
   input:
     - {{ temp_all_vcf }}
     - {{ temp_pass_vcf }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ all_vcf }}
     - {{ all_vcf }}.csi
@@ -174,7 +126,13 @@
     set -eu
     set -o pipefail
 
+    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ aligner_reference.dict }} |\
+      sed 's/SN://;s/LN://' |\
+      awk '{ OFS="\t" ; print $2,0,$3-1 }' \
+      > {{ temp_dir }}/calling_intervals.bed
+
     bcftools view \
+      --targets-file {{ temp_dir }}/calling_intervals.bed \
       --output-type z \
       --output-file {{ all_vcf }} \
       --write-index \
@@ -182,6 +140,7 @@
 
     bcftools view \
       --include 'FILTER == "PASS"' \
+      --targets-file {{ temp_dir }}/calling_intervals.bed \
       --output-type z \
       --output-file {{ pass_vcf }} \
       --write-index \

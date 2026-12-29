@@ -1,4 +1,5 @@
 {% macro longphase_phase(sample, aligner, variant_caller) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set input_bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_variant_calls/{{ variant_caller }}/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -28,8 +29,8 @@
     - {{ input_vcf }}.csi
     - {{ input_bam }}
     - {{ input_bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-    - {{ constants.grandcanyon[reference].reference_fai }}
+    - {{ aligner_reference.fasta }}
+    - {{ aligner_reference.fai }}
   output:
     - {{ raw_phased_vcf }}
   cpus: 8
@@ -46,7 +47,7 @@
     longphase phase \
       --snp-file {{ input_vcf }} \
       --bam-file {{ input_bam }} \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --threads 8 \
       {{ platform_flag }} \
       --indels \
@@ -77,6 +78,7 @@
 {% endmacro %}
 
 {% macro longphase_haplotag(sample, aligner, variant_caller, phased_vcf='none') %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {% if phased_vcf == 'none' %}
 {%- set phased_vcf %}{{ sample.phased_vcf }}{% endset %}
@@ -100,7 +102,7 @@
     - {{ phased_vcf }}
     - {{ input_bam }}
     - {{ input_bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ phased_bam }}
   cpus: 8
@@ -117,7 +119,7 @@
     longphase haplotag \
       --snp-file {{ phased_vcf }} \
       --bam-file {{ input_bam }} \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --threads 8 \
       --tagSupplementary \
       --out-prefix {{ raw_haplotag_prefix }}
@@ -146,7 +148,7 @@
 - name: longphase_haplotag_samtools_compress_{{ variant_caller }}_{{ sample.name }}_{{ aligner }}
   input:
     - {{ phased_bam }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ phased_cram }}
     - {{ phased_cram }}.crai
@@ -163,7 +165,7 @@
 
     samtools view \
       -@ 8 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --no-PG \
       -o {{ phased_cram }} \
       --write-index \

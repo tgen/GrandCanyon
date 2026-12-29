@@ -1,4 +1,5 @@
 {%- macro pbdv(sample, aligner, bam=None) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {#
 # pbdv - PacBio pblab small-variant caller (pblab 20261201b)
@@ -31,7 +32,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ all_vcf }}
     - {{ all_gvcf }}
@@ -49,7 +50,7 @@
     pbdv run \
       --device gpu \
       -j 8 \
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref {{ aligner_reference.fasta }} \
       --output-vcf {{ all_vcf }} \
       --output-gvcf {{ all_gvcf }} \
       {{ bam }}

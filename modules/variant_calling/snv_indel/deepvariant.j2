@@ -1,6 +1,7 @@
 {% from 'modules/variant_calling/postprocessing/main.j2' import postprocess_small_variants with context %}
 
 {%- macro deepvariant(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_variant_calls/deepvariant/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -15,7 +16,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ temp_dir }}/intermediate_results_dir/make_examples.tfrecord@20.gz
     - {{ temp_dir }}/intermediate_results_dir/gvcf.tfrecord@20.gz
@@ -47,7 +48,7 @@
       {% else %}
       --model_type WGS \
       {% endif %}
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref {{ aligner_reference.fasta }} \
       --reads {{ bam }} \
       --output_vcf {{ all_vcf }} \
       --output_gvcf {{ all_gvcf }} \
@@ -96,7 +97,7 @@
     - {{ temp_dir }}/deepvariant_postprocess_variants.sh
     - {{ temp_dir }}/intermediate_results_dir/gvcf.tfrecord@20.gz
     - {{ temp_dir }}/intermediate_results_dir/call_variants_output.tfrecord.gz
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ all_vcf }}
     - {{ all_gvcf }}

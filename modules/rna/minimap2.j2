@@ -10,11 +10,7 @@
 {% set temp_dir %}temp/{{ sample.gltype }}/alignment/minimap2/{{ sample.name }}{% endset %}
 {% set results_dir %}{{ sample.gltype }}/alignment/minimap2/{{ sample.name }}{% endset %}
 
-{% if constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-{% else %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-{% endif %}
+{% set reference_fasta %}{{ sample.aligner_references['minimap2'].fasta }}{% endset %}
 
 {% for rgid, rg in sample.read_groups.items() %}
 - name: minimap2_{{ sample.name }}_{{ rgid | replace("/", "_") }}

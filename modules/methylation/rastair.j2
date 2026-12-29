@@ -1,4 +1,5 @@
 {% macro rastair(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set results_dir %}{{ sample.gltype }}/methylation/rastair/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -7,7 +8,7 @@
   reset: predecessors
   input:
     - {{ bam }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.bed.gz
   cpus: 8
@@ -23,7 +24,7 @@
 
     rastair call \
       --bed {{ results_dir }}/{{ sample.name }}.{{ aligner }}.bed.gz \
-      -r {{ constants.grandcanyon[reference].reference_fasta }} \
+      -r {{ aligner_reference.fasta }} \
       --min-baseq 30 \
       --min-mapq 20 \
       {{ bam }}

@@ -1,4 +1,6 @@
 {% macro bpure(sample_or_pair, input_seg, seg_resolution, variant_caller, aligner='bwa') %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set sample_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/{{ sample_or_pair.tumor.name }}.{{ aligner }}.bam{% endset %}
@@ -24,7 +26,7 @@
   input:
     - {{ sample_bam }}
     - {{ input_seg }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ temp_dir }}
     - {{ results_dir }}/{{ output_prefix }}_b_cell_purity.tsv
@@ -52,7 +54,7 @@
         --bam-file {{ sample_bam }} \
         --seg-file {{ input_seg }} \
         --seg-resolution {{ seg_resolution }} \
-        --reference-file {{ constants.grandcanyon[reference].reference_fasta }} \
+        --reference-file {{ aligner_reference.fasta }} \
         --temp-dir {{ temp_dir }} \
         --output-dir {{ results_dir }} \
         --output-prefix {{ output_prefix }} \

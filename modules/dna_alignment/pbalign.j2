@@ -8,7 +8,7 @@
 #
 ## Usage (pblab docs)
 # pbalign index -j <threads> [--preset HIFI|CONTIG|TRANSCRIPT] <reference.fasta> <reference.pai>   # once per reference
-# pbalign align -j <threads> [--preset HIFI] [--sort] [--bam-index BAI|CSI|NONE] <reference.pai> <in.bam|fofn> <out.aligned.bam|cram>
+# pbalign align -j <threads> [--preset HIFI] [--sort] [--bam-index BAI|CRAI|NONE] <reference.pai> <in.bam|fofn> <out.aligned.bam|cram>
 #
 ## Notes
 # - pbalign is HiFi-native; reads are aligned with the HIFI preset (the default).
@@ -23,6 +23,7 @@
 #}
 {% set temp_dir %}temp/{{ sample.gltype }}/alignment/pbalign/{{ sample.name }}{% endset %}
 {% set results_dir %}{{ sample.gltype }}/alignment/pbalign/{{ sample.name }}{% endset %}
+{% set aligner_reference = sample.aligner_references['pbalign'] %}
 
 {% set read_inputs = [] %}
 {% for rgid, rg in sample.read_groups.items() %}
@@ -38,7 +39,7 @@
 - name: pbalign_{{ sample.name }}
   reset: predecessors
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon[reference].pbalign_index }}
     {% for path in read_inputs %}
     - {{ path }}
@@ -81,7 +82,7 @@
 - name: pbalign_samtools_create_temp_bam_{{ sample.name }}
   tags: [{{ sample.gltype }}, alignment, dna_alignment, pbalign, {{ sample.name }}]
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ results_dir }}/{{ sample.name }}.pbalign.cram
     - {{ results_dir }}/{{ sample.name }}.pbalign.cram.crai
   output:
@@ -96,7 +97,7 @@
 
     samtools view \
       -@ 8 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --no-PG \
       -o {{ temp_dir }}/{{ sample.name }}.pbalign.bam \
       --write-index \

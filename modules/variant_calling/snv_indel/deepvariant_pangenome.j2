@@ -1,5 +1,6 @@
 
 {%- macro deepvariant_pangenome(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_variant_calls/deepvariant_pangenome/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -14,7 +15,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon[reference].reference_gbz }}
   output:
     - {{ temp_dir }}/intermediate_results_dir/make_examples.tfrecord@20.gz
@@ -43,7 +44,7 @@
       {% else %}
       --model_type WGS \
       {% endif %}
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref {{ aligner_reference.fasta }} \
       --pangenome {{ constants.grandcanyon[reference].reference_gbz }} \
       --reads {{ bam }} \
       --output_vcf {{ all_vcf }} \
@@ -94,7 +95,7 @@
     - {{ temp_dir }}/deepvariant_pangenome_postprocess_variants.sh
     - {{ temp_dir }}/intermediate_results_dir/gvcf.tfrecord@20.gz
     - {{ temp_dir }}/intermediate_results_dir/call_variants_output.tfrecord.gz
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ all_vcf }}
     - {{ all_gvcf }}

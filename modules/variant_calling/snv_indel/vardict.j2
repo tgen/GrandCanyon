@@ -1,4 +1,6 @@
 {% macro vardict(sample_or_pair, aligner='bwa') %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set normal_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.normal.name }}/{{ sample_or_pair.normal.name }}.{{ aligner }}.bam{% endset %}
@@ -72,7 +74,7 @@
     - {{ bam }}.bai
     {% endif %}
     - {{ temp_dir }}/{{ chunk }}.bed
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ temp_dir }}/{{ chunk }}.vardict.vcf
   cpus: 4
@@ -94,7 +96,7 @@
       -b "{{ bam }}" \
       -N "{{ sample_or_pair.rgsm }}" \
       {% endif %}
-      -G "{{ constants.grandcanyon[reference].reference_fasta }}" \
+      -G "{{ aligner_reference.fasta }}" \
       -Q 1 \
       -q 20 \
       --dedup \

@@ -6,7 +6,7 @@
 
 {% set snpsniffer_list = [] %}
 {% for sample in samples.values() %}
-  {% if tasks[sample.gltype|capitalize+'_quality_control_genotype_concordance_snpSniffer']|default(false) %}
+  {% if tasks[sample.gltype|capitalize+'_quality_control_genotype_concordance_snpSniffer']|default(false) and not sample.is_methylated|default(false) %}
   {% for sample_lb, sample_rgs in sample.read_groups.values()|groupby('rglb') %}
     {% for aligner in sample.aligners %}
       {% set snpsniffer_result %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.snpSniffer.vcf{% endset %}

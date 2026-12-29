@@ -1,4 +1,5 @@
 {% macro trgt(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {% if sample.subGroup|lower in ('tumor','tumour','case') %}
@@ -19,7 +20,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon[reference].tool_resources.trgt.strchive }}
   output:
     - {{ temp_vcf }}
@@ -36,7 +37,7 @@
     mkdir -p "{{ temp_dir }}"
 
     trgt genotype \
-      --genome {{ constants.grandcanyon[reference].reference_fasta }} \
+      --genome {{ aligner_reference.fasta }} \
       --repeats {{ constants.grandcanyon[reference].tool_resources.trgt.strchive }} \
       --reads {{ bam }} \
       --output-prefix {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.trgt

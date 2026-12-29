@@ -1,4 +1,5 @@
 {% macro clair3(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_variant_calls/clair3/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -11,7 +12,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon.ont_resources }}
   output:
     - {{ all_vcf }}
@@ -30,7 +31,7 @@
 
     /opt/bin/run_clair3.sh \
       --bam_fn={{ bam }} \
-      --ref_fn={{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref_fn={{ aligner_reference.fasta }} \
       --threads=8 \
       {% if sample.rgpl == "ONT" %}
       --platform="ont" \

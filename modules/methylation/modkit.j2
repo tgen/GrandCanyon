@@ -1,4 +1,5 @@
 {% macro modkit(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/methylation/modkit/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -9,8 +10,8 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-  output: {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed
+    - {{ aligner_reference.fasta }}
+  output: {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed.gz
   cpus: 8
   mem: 32G
   walltime: "24:00:00"
@@ -28,8 +29,8 @@
       --threads 8 \
       --cpg \
       --combine-strands \
-      --ignore h \
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --modified-bases 5mC 5hmC \
+      --ref {{ aligner_reference.fasta }} \
       {{ bam }} \
       {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.modkit.pileup.bed
 

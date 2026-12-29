@@ -1,15 +1,17 @@
 {% macro manta(sample_or_pair, aligner='bwa') %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set normal_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.normal.name }}/{{ sample_or_pair.normal.name }}.{{ aligner }}.bam{% endset %}
   {%- set tumor_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/{{ sample_or_pair.tumor.name }}.{{ aligner }}.bam{% endset %}
-  {%- set samtools_stats %}{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/stats/{{ sample_or_pair.tumor.name }}.{{ aligner }}.bam_samtools_insertSize_summary.tsv{% endset %}
+  {%- set samtools_stats %}{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/stats/{{ sample_or_pair.tumor.name }}.{{ aligner }}.cram_samtools_insertSize_summary.tsv{% endset %}
   {%- set temp_dir %}temp/{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
   {%- set results_dir %}{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
   {%- set input_config = "paired" %}
 {% else %}
   {%- set bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.name }}/{{ sample_or_pair.name }}.{{ aligner }}.bam{% endset %}
-  {%- set samtools_stats %}{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.name }}/stats/{{ sample_or_pair.name }}.{{ aligner }}.bam_samtools_insertSize_summary.tsv{% endset %}
+  {%- set samtools_stats %}{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.name }}/stats/{{ sample_or_pair.name }}.{{ aligner }}.cram_samtools_insertSize_summary.tsv{% endset %}
   {% if sample_or_pair.subGroup|lower in ('tumor','tumour','case') %}
     {%- set temp_dir %}temp/{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
     {%- set results_dir %}{{ sample_or_pair.gltype }}/somatic_structural_calls/manta/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
@@ -34,7 +36,7 @@
     - {{ bam }}
     - {{ bam }}.bai
     {% endif %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSmallIndels.vcf.gz
     - {{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.manta.candidateSV.vcf.gz
@@ -62,7 +64,7 @@
 
     {# creating calling_intervals on the fly based on reference_dict, this should also accept a user supplied value in the future #}
     MANTA_BED="{{ temp_dir }}/callRegions.bed"
-    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ constants.grandcanyon[reference].reference_dict }} |\
+    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ aligner_reference.dict }} |\
       sed 's/SN://;s/LN://' |\
       awk '{ OFS="\t" ; print $2,0,$3-1 }' \
       > ${MANTA_BED}
@@ -95,7 +97,7 @@
       {% else %}
       --bam "{{ bam }}" \
       {% endif %}
-      --referenceFasta "{{ constants.grandcanyon[reference].reference_fasta }}" \
+      --referenceFasta "{{ aligner_reference.fasta }}" \
       --runDir "{{ temp_dir }}"
 
     {# Execute on the local machine with 19 parallel jobs #}
@@ -153,6 +155,7 @@
     set -eu
 
     bcftools index --csi --force "{{ small_indel_vcf }}"
+    bcftools index --tbi --force "{{ small_indel_vcf }}"
     bcftools index --csi --force "{{ candidate_vcf }}"
     bcftools index --csi --force "{{ all_vcf }}"
 
@@ -199,18 +202,16 @@
     echo ${STD_IS}
     echo -e "----------------"
 
-    sv_annot \
+    sv_annot-rs \
       -p 4 \
       -i {{ pass_vcf }} \
       {% if input_config in ('paired') %}
       --tumor-name {{ sample_or_pair.tumor.rgsm }} \
-      -n "{{ normal_bam }}" \
-      -t "{{ tumor_bam }}" \
-      {% elif input_config in ('tumor_only') %}
-      --tumor-name {{ sample_or_pair.tumor.rgsm }} \
-      -t "{{ bam }}" \
+      --tumor-bam-file "{{ tumor_bam }}" \
+      --normal-bam-file "{{ normal_bam }}" \
       {% else %}
-      -n "{{ bam }}" \
+      --sample-name {{ sample_or_pair.rgsm }} \
+      --input-bam-file "{{ bam }}" \
       {% endif %}
       --insert-size ${INSERT_SIZE} \
       --sigma ${STD_IS} \

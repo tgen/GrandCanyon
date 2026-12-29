@@ -1,4 +1,6 @@
 {% macro sniffles(input, aligner) %}
+{% set reference_sample = input.samples[0] if input.samples is defined else (input.normal if input.normal is defined else input) %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if input.samples is defined %}
   {%- set temp_dir %}temp/{{ input.gltype }}/joint_structural_calls/sniffles/{{ input.name }}_{{ aligner }}{% endset %}
@@ -32,8 +34,8 @@
     - {{ bam }}
     - {{ bam }}.bai
     {% endif %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.fasta }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ all_vcf }}
     {% if input.samples is not defined %}
@@ -53,7 +55,7 @@
     mkdir -p {{ results_dir }}
 
     {# creating calling_intervals on the fly based on reference_dict, this should also accept a user supplied value in the future #}
-    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ constants.grandcanyon[reference].reference_dict }} |\
+    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ aligner_reference.dict }} |\
       sed 's/SN://;s/LN://' |\
       awk '{ OFS="\t" ; print $2,0,$3-1 }' \
       > {{ temp_dir }}/calling_intervals.bed
@@ -82,7 +84,7 @@
       --mosaic \
       {% endif %}
       {% endif %}
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --regions {{ temp_dir }}/calling_intervals.bed \
       --allow-overwrite
 

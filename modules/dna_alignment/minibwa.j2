@@ -4,13 +4,14 @@
 
 {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}{% endset %}
 {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}{% endset %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {% for rgid, rg in sample.read_groups.items() %}
 
 - name: minibwa_{{ sample.name }}_{{ rgid }}
   reset: predecessors
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta_no_alt }}
+    - {{ aligner_reference.fasta }}
     {% for file in rg.data_files %}
     - temp/fastqs/{{ file.basename }}
     {% endfor %}
@@ -32,10 +33,10 @@
       {% endif %}
       -Y \
       -R '{{ read_group_line(rg, format="bwa") }}' \
-      {% if sample.assayCode in 'WTAPS' %}
+      {% if sample.is_methylated|default(false) %}
       --meth \
       {% endif %}
-      {{ constants.grandcanyon[reference].reference_fasta_no_alt }} \
+      {{ aligner_reference.fasta }} \
       {% for file in rg.data_files %}
       {% if not loop.last %}
       temp/fastqs/{{ file.basename }} \
@@ -106,7 +107,7 @@
   reset: predecessors
   methods: Duplicate reads for {{ sample.name }} were marked with samtools markdup.
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta_no_alt }}
+    - {{ aligner_reference.fasta }}
     - {{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.bam
   output:
     {% if sample.read_groups.values() | groupby('rglb') | length == 1 %}
@@ -150,7 +151,7 @@
       {% if sample.pcrCycles is defined and sample.pcrCycles == 0 %}
       --use-read-groups \
       {% endif %}
-      --reference {{ constants.grandcanyon[reference].reference_fasta_no_alt }} \
+      --reference {{ aligner_reference.fasta }} \
       --json \
       -d {{ opt_dup_distance }} \
       -S \
@@ -173,7 +174,7 @@
   tags: [{{ sample.gltype }}, alignment, dna_alignment, minibwa, {{ sample.name }}]
   reset: predecessors
   input: 
-    - {{ constants.grandcanyon[reference].reference_fasta_no_alt }}
+    - {{ aligner_reference.fasta }}
   {% for rglb, rg in sample.read_groups.values() | groupby('rglb') %}
     - {{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.md.cram
     - {{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.md.cram.crai
@@ -194,7 +195,7 @@
     #}
     samtools merge \
       --threads 4 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta_no_alt }} \
+      --reference {{ aligner_reference.fasta }} \
       -c \
       -f \
       --write-index \
@@ -212,7 +213,7 @@
 - name: minibwa_samtools_create_temp_bam_{{ sample.name }}
   tags: [{{ sample.gltype }}, alignment, dna_alignment, minibwa, {{ sample.name }}]
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta_no_alt }}
+    - {{ aligner_reference.fasta }}
     - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram
     - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram.crai
   output:
@@ -227,7 +228,7 @@
 
     samtools view \
       -@ 8 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta_no_alt }} \
+      --reference {{ aligner_reference.fasta }} \
       --no-PG \
       -o {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.bam \
       --write-index \

@@ -1,4 +1,6 @@
 {%- macro deepsomatic(sample_or_pair, aligner) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set normal_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.normal.name }}/{{ sample_or_pair.normal.name }}.{{ aligner }}.bam{% endset %}
@@ -45,7 +47,7 @@
     {% else %}
     - {{ bam }}
     {% endif %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ temp_dir }}/intermediate_results_dir/make_examples.tfrecord@20.gz
     - {{ temp_dir }}/intermediate_results_dir/gvcf.tfrecord@20.gz
@@ -69,7 +71,7 @@
     run_deepsomatic \
       --dry_run \
       --model_type {{ model_type }} \
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref {{ aligner_reference.fasta }} \
       {% if sample_or_pair.normal is defined %}
       --reads_tumor {{ tumor_bam }} \
       --reads_normal {{ normal_bam }} \
@@ -123,7 +125,7 @@
     - {{ temp_dir }}/deepsomatic_postprocess_variants.sh
     - {{ temp_dir }}/intermediate_results_dir/gvcf.tfrecord@20.gz
     - {{ temp_dir }}/intermediate_results_dir/call_variants_output.tfrecord.gz
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ all_vcf }}
     - {{ all_gvcf }}

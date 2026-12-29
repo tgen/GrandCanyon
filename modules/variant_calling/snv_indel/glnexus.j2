@@ -54,7 +54,7 @@
       -
 
 {% if tasks[taskPrefix+"_variant_calling_joint_variant_calling_somalier"] | default(true) %}
-  {{- somalier(family, 'glnexus', output_vcf) }}
+  {{- somalier(family, 'glnexus', output_vcf, aligner) }}
 {% endif %}
 
 {% set filtered_vcf %}{{ results_dir }}/{{ family.name }}.glnexus.filtered.vcf.gz{% endset %}

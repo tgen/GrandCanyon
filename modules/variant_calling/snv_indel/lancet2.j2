@@ -1,4 +1,6 @@
 {% macro lancet2(sample_or_pair, aligner='bwa') %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set normal_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.normal.name }}/{{ sample_or_pair.normal.name }}.{{ aligner }}.bam{% endset %}
@@ -28,8 +30,8 @@
 {%- set all_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.lancet2.all.vcf.gz{% endset %}
 {%- set pass_vcf %}{{ results_dir }}/{{ sample_or_pair.name }}.{{ aligner }}.lancet2.pass.vcf.gz{% endset %}
 
-{% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-{% set reference_dict %}{{ constants.grandcanyon[reference].reference_dict }}{% endset %}
+{% set reference_fasta %}{{ aligner_reference.fasta }}{% endset %}
+{% set reference_dict %}{{ aligner_reference.dict }}{% endset %}
 
 {% for chunk in range(1, num_chunks+1) %}
 - name: lancet2_{{ sample_or_pair.name }}_{{ aligner }}_{{ chunk }}

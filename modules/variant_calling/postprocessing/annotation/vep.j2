@@ -1,4 +1,6 @@
 {% macro vep(sample_or_pair, results_dir, input_vcf, variant_caller, final_vcf_prefix, aligner) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if constants.grandcanyon[reference].species is defined %}
   {% if constants.grandcanyon[reference].species in ('homo_sapiens', 'human') %}
@@ -36,7 +38,7 @@
     {% elif constants.grandcanyon[reference].gtf is defined %}
     - {{ constants.grandcanyon[reference].gtf }}
     {% endif %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ final_vcf_prefix }}.vep.full.vcf.gz
     - {{ final_vcf_prefix }}.vep.full.vcf.gz.csi
@@ -76,7 +78,7 @@
         {{ transcript_file_command }} \
         {% endif %}
         --offline \
-        --fasta "{{ constants.grandcanyon[reference].reference_fasta }}" \
+        --fasta "{{ aligner_reference.fasta }}" \
         {% if reference == "grch38" %}
         --plugin AlphaMissense,file={{ constants.grandcanyon[reference].vep_plugin_data }}/AlphaMissense/AlphaMissense_hg38.tsv.gz \
         --tsl \
@@ -103,7 +105,7 @@
     {% if reference == "grch38" %}
     - {{ constants.grandcanyon[reference].vep_plugin_data }}
     {% endif %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ final_vcf_prefix }}.vep.pick.vcf.gz
     - {{ final_vcf_prefix }}.vep.pick.vcf.gz.csi
@@ -144,7 +146,7 @@
         {{ transcript_file_command }} \
         {% endif %}
         --offline \
-        --fasta "{{ constants.grandcanyon[reference].reference_fasta }}" \
+        --fasta "{{ aligner_reference.fasta }}" \
         {% if reference == "grch38" %}
         --plugin AlphaMissense,file={{ constants.grandcanyon[reference].vep_plugin_data }}/AlphaMissense/AlphaMissense_hg38.tsv.gz \
         --tsl \

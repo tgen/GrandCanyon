@@ -1,4 +1,5 @@
 {% macro clairs(pair, aligner) %}
+{% set aligner_reference = sample_or_pair.normal.aligner_references[aligner] %}
 
 {%- set normal_bam %}temp/{{ pair.gltype }}/alignment/{{ aligner }}/{{ pair.normal.name }}/{{ pair.normal.name }}.{{ aligner }}.bam{% endset %}
 {%- set tumor_bam %}temp/{{ pair.gltype }}/alignment/{{ aligner }}/{{ pair.tumor.name }}/{{ pair.tumor.name }}.{{ aligner }}.bam{% endset %}
@@ -14,7 +15,7 @@
     - {{ tumor_bam }}.bai
     - {{ normal_bam }}
     - {{ normal_bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ all_vcf }}
   cpus: 8
@@ -33,7 +34,7 @@
     /opt/bin/run_clairs \
       --tumor_bam_fn {{ tumor_bam }} \
       --normal_bam_fn {{ normal_bam }} \
-      --ref_fn {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref_fn {{ aligner_reference.fasta }} \
       --threads 8 \
       {% if pair.tumor.rgpl == "ONT" %}
       --platform "ont_r10_dorado_sup_4khz" \

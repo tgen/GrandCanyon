@@ -5,6 +5,7 @@
 
 {% set temp_dir %}temp/{{ sample.gltype }}/alignment/vg_giraffe/{{ sample.name }}{% endset %}
 {% set results_dir %}{{ sample.gltype }}/alignment/vg_giraffe/{{ sample.name }}{% endset %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {% for rgid, rg in sample.read_groups.items() %}
 {% set r1fastq = rg.data_files|selectattr('fastqCode', 'eq', 'R1')|first %}
@@ -17,7 +18,7 @@
     - temp/fastqs/{{ r2fastq.basename }}
     - {{ constants.grandcanyon[reference].reference_gbz }}
     - {{ constants.grandcanyon[reference].reference_hapl }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ temp_dir }}/st_sort_temp/{{ rgid }}.bam
   cpus: 20
@@ -39,7 +40,7 @@
     rm -f {{ temp_dir }}/{{ sample.rgsm }}.ref_paths.sorted.txt
     while read LINE; do
       grep -w "$LINE" {{ temp_dir }}/{{ rgid }}.ref_paths.txt >> {{ temp_dir }}/{{ rgid }}.ref_paths.sorted.txt || :
-    done < <(cat {{ constants.grandcanyon[reference].reference_dict }} | grep SN | cut -f2 | sed 's/SN://g')
+    done < <(cat {{ aligner_reference.dict }} | grep SN | cut -f2 | sed 's/SN://g')
     mv {{ temp_dir }}/{{ rgid }}.ref_paths.sorted.txt {{ temp_dir }}/{{ rgid }}.ref_paths.txt
 
     rm -f {{ temp_dir }}/{{ rgid }}.*
@@ -74,7 +75,7 @@
           for(i=1; i<=NF; i++) if(\$i ~ /^M5:/) \$i = \"M5:\" m5_map[s[2]]
         }
       }
-      { print }" {{ constants.grandcanyon[reference].reference_dict }} -' - |\
+      { print }" {{ aligner_reference.dict }} -' - |\
     samtools fixmate \
       --threads 19 \
       -m \
@@ -84,7 +85,7 @@
       --threads 19 \
       --no-PG \
       -o - \
-      {{ constants.grandcanyon[reference].reference_dict }} - |\
+      {{ aligner_reference.dict }} - |\
     samtools sort \
       --threads 19 \
       -T {{ temp_dir }}/st_sort_temp/{{ rgid }} \
@@ -134,7 +135,7 @@
   reset: predecessors
   methods: Duplicate reads for {{ sample.name }} were marked with samtools markdup.
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.bam
   output:
     {% if sample.read_groups.values() | groupby('rglb') | length == 1 %}
@@ -185,7 +186,7 @@
       --threads 4 \
       --write-index \
       --output-fmt CRAM \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       -T {{ temp_dir }}/markdup_temp/{{ sample.name }}_{{ rglb }} \
       {{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.bam \
       {% if sample.read_groups.values() | groupby('rglb') | length == 1 %}
@@ -201,7 +202,7 @@
   tags: [{{ sample.gltype }}, alignment, dna_alignment, minimap2, {{ sample.name }}]
   reset: predecessors
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   {% for rglb, rg in sample.read_groups.values() | groupby('rglb') %}
     - {{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.bam
   {% endfor %}
@@ -221,7 +222,7 @@
     #}
     samtools merge \
       --threads 4 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       -c \
       -f \
       --write-index \
@@ -240,7 +241,7 @@
 - name: vg_giraffe_samtools_create_temp_bam_{{ sample.name }}
   tags: [{{ sample.gltype }}, alignment, dna_alignment, minimap2, {{ sample.name }}]
   input:
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram
     - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram.crai
   output:
@@ -255,7 +256,7 @@
 
     samtools view \
       -@ 8 \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --no-PG \
       -o {{ temp_dir }}/{{ sample.name }}.{{ aligner }}.bam \
       --write-index \

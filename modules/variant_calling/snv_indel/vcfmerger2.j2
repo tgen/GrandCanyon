@@ -3,6 +3,8 @@
 {% from 'modules/variant_calling/snv_indel/rna_variant_check.j2' import add_matched_rna with context %}
 
 {% macro vcfmerger2(sample_or_pair, aligner='bwa') %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set temp_dir %}temp/{{ sample_or_pair.gltype }}/somatic_variant_calls/vcfmerger2/{{ sample_or_pair.name }}_{{ aligner }}{% endset %}
@@ -55,7 +57,7 @@
     - {{ gzipped_path }}
     {% if input_config in ("paired") %}
     - {{ bam }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     {% endif %}
   output: {{ prepped_path }}
   {% if input_config in ("paired") %}
@@ -83,7 +85,7 @@
     PREPVCF="$(dirname $(dirname $(which vcfMerger2.py)))"/prep_vcfs_somatic/prep_vcf_somatic.sh
 
     ${PREPVCF} \
-      --ref-genome "{{ constants.grandcanyon[reference].reference_fasta }}" \
+      --ref-genome "{{ aligner_reference.fasta }}" \
       --dir-work "{{ temp_dir }}" \
       --bam ${PWD}/{{ bam }} \
       --toolname "{{ caller }}" \
@@ -155,8 +157,8 @@
     {% set filtered_path %}{{ temp_dir }}/{{ caller }}.filt.vcf{% endset %}
     - {{ filtered_path }}
     {% endfor %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.fasta }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ merged_vcf_gz }}
     - {{ merged_vcf_gz }}.tbi
@@ -188,8 +190,8 @@
       --precedence "{{ sample_or_pair.callers|join('|') }}" \
       --toolnames "{{ sample_or_pair.callers|join('|') }}" \
       --vcfs "{{ vcfs_to_merge|map(attribute='filtered_path')|join('|') }}" \
-      -g "{{ constants.grandcanyon[reference].reference_fasta }}" \
-      --dict "{{ constants.grandcanyon[reference].reference_dict }}" \
+      -g "{{ aligner_reference.fasta }}" \
+      --dict "{{ aligner_reference.dict }}" \
       {% if input_config in "paired" %}
       --normal-sname "{{ sample_or_pair.normal.rgsm }}" \
       --tumor-sname "{{ sample_or_pair.tumor.rgsm }}" \

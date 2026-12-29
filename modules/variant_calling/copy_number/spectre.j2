@@ -1,4 +1,5 @@
 {% macro spectre(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_copy_number/spectre/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -10,7 +11,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ results_dir }}/{{ sample.name }}.mosdepth.global.dist.txt
     - {{ results_dir }}/{{ sample.name }}.mosdepth.summary.txt
@@ -31,14 +32,14 @@
       --no-per-base \
       --by 1000 \
       --mapq 20 \
-      --fasta {{ constants.grandcanyon[reference].reference_fasta }} \
+      --fasta {{ aligner_reference.fasta }} \
       {{ results_dir }}/{{ sample.name }} \
       {{ bam }}
 
 - name: spectre_{{ sample.name }}_{{ aligner }}
   input:
     - {{ results_dir }}/{{ sample.name }}.regions.bed.gz
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon[reference].tool_resources.spectre.mdr }}
     - {{ constants.grandcanyon[reference].tool_resources.spectre.denylist }}
   cpus: 16
@@ -59,7 +60,7 @@
       {% endif %}
       --sample-id {{ sample.name }} \
       --output-dir {{ results_dir }} \
-      --reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --reference {{ aligner_reference.fasta }} \
       --metadata {{ constants.grandcanyon[reference].tool_resources.spectre.mdr }} \
       --blacklist {{ constants.grandcanyon[reference].tool_resources.spectre.denylist }}
 

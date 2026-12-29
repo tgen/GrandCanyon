@@ -31,6 +31,8 @@
 {% endmacro %}
 
 {% macro add_matched_rna(input_vcf, output_vcf, sample_or_pair, aligner, temp_dir) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 {% set rna_sample = sample_or_pair.tumor.rna_samples[0] %}
 {% set star_bam_final %}rna/alignment/star/{{ rna_sample.name }}/{{ rna_sample.name }}.star.cram{% endset %}
 
@@ -39,7 +41,7 @@
   reset: predecessors
   input: 
     - {{ input_vcf }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ temp_dir }}/contig_lengths.txt
     - {{ temp_dir }}/temp_variant_pos.bed
@@ -52,7 +54,7 @@
     set -eu
     set -o pipefail
 
-    cut -f2,3 "{{ constants.grandcanyon[reference].reference_dict }}" | \
+    cut -f2,3 "{{ aligner_reference.dict }}" | \
       awk 'NR>1' | \
       sed 's/SN://g' | \
       sed 's/LN://g' > \
@@ -77,7 +79,7 @@
     - {{ input_vcf }}
     - {{ star_bam_final }}
     - {{ temp_dir }}/{{ chunk }}_temp_target_intervals.bed
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - temp/pipeline_resources/calling_intervals/primary_calling_interval_{{ chunk }}.bed
   output:
     - {{ temp_dir }}/{{ chunk }}_{{ rna_sample.name }}_DnaVarInRNA.vcf
@@ -96,7 +98,7 @@
     {# header from the input_vcf and ensure that the sample definition matches expectations - #}
     {# freebayes uses the rna bam rgsm, so we perform a sed replace following this assumption #}
     freebayes \
-      --fasta-reference "{{ constants.grandcanyon[reference].reference_fasta }}" \
+      --fasta-reference "{{ aligner_reference.fasta }}" \
       --targets temp/pipeline_resources/calling_intervals/primary_calling_interval_{{ chunk }}.bed \
       --variant-input {{ input_vcf }} \
       --only-use-input-alleles \
@@ -118,7 +120,7 @@
     {% for chunk in range(1, num_chunks+1) %}
     - {{ temp_dir }}/{{ chunk }}_{{ rna_sample.name }}_DnaVarInRNA.vcf
     {% endfor %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ output_vcf }}
     - {{ output_vcf }}.csi
@@ -153,7 +155,7 @@
     #}
     bcftools norm \
       --check-ref s \
-      --fasta-ref "{{ constants.grandcanyon[reference].reference_fasta }}" \
+      --fasta-ref "{{ aligner_reference.fasta }}" \
       --multiallelics -any \
       {{ temp_dir }}/{{ rna_sample.name }}_DnaVarInRNA.vcf \
     | \

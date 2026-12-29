@@ -1,4 +1,6 @@
 {%- macro amplicon_architect(sample_or_pair, aligner) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/{{ sample_or_pair.tumor.name }}.{{ aligner }}.bam{% endset %}
@@ -20,7 +22,7 @@
     - {{ normal_bam }}
     {% endif %}
     - {{ bam }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.dict }}
     - {{ constants.grandcanyon[reference].tool_resources.amplicon_architect.data_repo }}
   output:
     - {{ results_dir }}/{{ sample_or_pair.name }}_AA_CNV_evidence.bam

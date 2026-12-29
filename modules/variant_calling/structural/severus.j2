@@ -1,6 +1,8 @@
 {% from 'modules/variant_calling/postprocessing/phasing.j2' import haplotag_from with context %}
 
 {% macro severus(sample_or_pair, aligner) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {% if sample_or_pair.normal.phased_vcf is defined %}
@@ -39,8 +41,8 @@
     {% endif %}
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.fasta }}
+    - {{ aligner_reference.dict }}
     - {{ constants.grandcanyon[reference].tool_resources.severus.vntrs }}
     - {{ constants.grandcanyon[reference].tool_resources.severus.pon }}
   output:

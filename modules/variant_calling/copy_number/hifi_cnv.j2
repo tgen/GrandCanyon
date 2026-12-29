@@ -28,6 +28,7 @@
 #}
 
 {% macro hifi_cnv(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_copy_number/hifi_cnv/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -37,7 +38,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ results_dir }}/{{ sample.name }}.hificnv.copynum.bedgraph
     - {{ results_dir }}/{{ sample.name }}.hificnv.depth.bw
@@ -53,7 +54,7 @@
 
     hificnv \
       --threads 8 \
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref {{ aligner_reference.fasta }} \
       --bam {{ bam }} \
       --output-prefix {{ results_dir }}/{{ sample.name }}
 

@@ -1,4 +1,6 @@
 {% macro strelka2(sample_or_pair, aligner='bwa') %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set normal_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.normal.name }}/{{ sample_or_pair.normal.name }}.{{ aligner }}.bam{% endset %}
@@ -34,7 +36,7 @@
 - name: strelka2_prep_{{ sample_or_pair.name }}_{{ aligner }}
   tags: [{{ sample_or_pair.gltype }}, somatic, snp_indel_caller, strelka2, {{ sample_or_pair.name }}]
   input:
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ call_regions_bed }}.gz
   cpus: 1
@@ -49,7 +51,7 @@
     rm -r {{ temp_dir }} || true
     mkdir -p {{ temp_dir }}
 
-    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ constants.grandcanyon[reference].reference_dict }} |\
+    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ aligner_reference.dict }} |\
       sed 's/SN://;s/LN://' |\
       awk '{ OFS="\t" ; print $2,0,$3-1 }' \
       > {{ call_regions_bed }}
@@ -86,7 +88,7 @@
     - {{ indel_candidates }}
     - {{ indel_candidates }}.tbi
     - {{ call_regions_bed }}.gz
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     {% if input_config in ('paired') %}
     - {{ temp_dir }}/results/variants/somatic.indels.vcf.gz
@@ -120,7 +122,7 @@
       --bam {{ bam }} \
       {% endif %}
       --indelCandidates {{ indel_candidates }} \
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref {{ aligner_reference.fasta }} \
       --callRegions {{ call_regions_bed }}.gz \
       --runDir {{ temp_dir }}
 

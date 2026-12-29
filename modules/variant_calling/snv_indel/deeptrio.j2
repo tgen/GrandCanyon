@@ -1,4 +1,5 @@
 {%- macro deeptrio(trio, aligner) %}
+{% set aligner_reference = trio.child.aligner_references[aligner] %}
 
 {%- set temp_dir %}temp/{{ trio.gltype }}/joint_variant_calls/deeptrio/{{ trio.name }}_{{ aligner }}{% endset %}
 {%- set results_dir %}{{ trio.gltype }}/joint_variant_calls/deeptrio/{{ trio.name }}_{{ aligner }}{% endset %}
@@ -13,7 +14,7 @@
     - temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam
     - temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam.bai
     {% endfor %}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ temp_dir }}/intermediate_results_dir/make_examples.tfrecord@20.gz
     - {{ temp_dir }}/intermediate_results_dir/gvcf.tfrecord@20.gz
@@ -45,7 +46,7 @@
       {% else %}
       --model_type WGS \
       {% endif %}
-      --ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --ref {{ aligner_reference.fasta }} \
       --sample_name_child {{ trio.child.rgsm }} \
       --reads_child temp/{{ trio.child.gltype }}/alignment/{{ aligner }}/{{ trio.child.name }}/{{ trio.child.name }}.{{ aligner }}.bam \
       --output_vcf_child {{ results_dir }}/{{ trio.child.name }}.{{ aligner }}.deeptrio.all.vcf.gz \
@@ -106,7 +107,7 @@
     - {{ temp_dir }}/deeptrio_postprocess_variants.sh
     - {{ temp_dir }}/intermediate_results_dir/gvcf.tfrecord@20.gz
     - {{ temp_dir }}/intermediate_results_dir/call_variants_output.tfrecord.gz
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ results_dir }}/{{ trio.child.name }}.{{ aligner }}.deeptrio.all.vcf.gz
     - {{ results_dir }}/{{ trio.child.name }}.{{ aligner }}.deeptrio.all.g.vcf.gz

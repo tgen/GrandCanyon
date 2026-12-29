@@ -1,4 +1,6 @@
 {% macro cutesv(sample_or_pair, aligner) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set normal_bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.normal.name }}/{{ sample_or_pair.normal.name }}.{{ aligner }}.bam{% endset %}
@@ -31,8 +33,8 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.fasta }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ temp_vcf }}
   cpus: 8
@@ -48,14 +50,14 @@
     mkdir -p {{ temp_dir }}
 
     {# creating calling_intervals on the fly based on reference_dict, this should also accept a user supplied value in the future #}
-    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ constants.grandcanyon[reference].reference_dict }} |\
+    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ aligner_reference.dict }} |\
       sed 's/SN://;s/LN://' |\
       awk '{ OFS="\t" ; print $2,0,$3-1 }' \
       > {{ temp_dir }}/calling_intervals.bed
 
     cuteSV \
       {{ bam }} \
-      {{ constants.grandcanyon[reference].reference_fasta }} \
+      {{ aligner_reference.fasta }} \
       {{ temp_vcf }} \
       {{ temp_dir }} \
       -include_bed {{ temp_dir }}/calling_intervals.bed \

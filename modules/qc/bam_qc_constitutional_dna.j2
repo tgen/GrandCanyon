@@ -3,10 +3,12 @@
 {% from 'modules/qc/stats2json.j2' import stats2json with context %}
 
 {% macro bam_qc_verifybamid2(sample, libraryCount, sample_lb, taskPrefix='Genome', aligner='bwa', bam_level=true) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 {% if tasks[taskPrefix+"_quality_control_constitutional_contamination_check_VerifyBamID"]|default(false) and
 constants.grandcanyon[reference].tool_resources is defined|default(false) and
 constants.grandcanyon[reference].tool_resources.verifybamid is defined|default(false) and
-constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resources is defined|default(false) %}
+constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resources is defined|default(false) and
+not sample.is_methylated|default(false) %}
 
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
 
@@ -31,7 +33,7 @@ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resource
   input:
     - {{ bam }}
     - {{ bam_index }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resources }}/1000g.phase3.100k.b38.vcf.gz.dat.bed
   output:
     - {{ results_dir }}/{{ bam|basename }}.verifybamid2.pileup
@@ -51,7 +53,7 @@ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resource
       {% if sample.glprep in 'longread' %}
       --no-BAQ \
       {% endif %}
-      --fasta-ref {{ constants.grandcanyon[reference].reference_fasta }} \
+      --fasta-ref {{ aligner_reference.fasta }} \
       --positions {{ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resources }}/1000g.phase3.100k.b38.vcf.gz.dat.bed \
       {{ bam }} \
       > {{ results_dir }}/{{ bam|basename }}.verifybamid2.pileup
@@ -60,7 +62,7 @@ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resource
   tags: [{{ sample.gltype }}, quality_control, constitutional_contamination_check, VerifyBamID, {{ sample.name }}]
   input:
     - {{ results_dir }}/{{ bam|basename }}.verifybamid2.pileup
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resources }}
   output:
     - {{ metrics }}.out
@@ -87,7 +89,7 @@ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resource
       --NumThread 1 \
       --DisableSanityCheck \
       --SVDPrefix {{ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resources }}/1000g.phase3.100k.b38.vcf.gz.dat \
-      --Reference {{ constants.grandcanyon[reference].reference_fasta }} \
+      --Reference {{ aligner_reference.fasta }} \
       --PileupFile {{ results_dir }}/{{ bam|basename }}.verifybamid2.pileup \
       --Output {{ metrics }} > {{ metrics }}.out
 
@@ -154,10 +156,12 @@ constants.grandcanyon[reference].tool_resources.verifybamid.verifybamid_resource
 
 
 {% macro sex_check(sample, libraryCount, sample_lb, taskPrefix='Genome', aligner='bwa', bam_level=true) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 {% if tasks[taskPrefix+"_quality_control_constitutional_sex_check_freebayes"]|default(false) and
 constants.grandcanyon[reference].tool_resources is defined|default(false) and
 constants.grandcanyon[reference].tool_resources.sex_check is defined|default(false) and
-constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets is defined|default(false) %}
+constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets is defined|default(false) and
+not sample.is_methylated|default(false) %}
 
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
 
@@ -184,7 +188,7 @@ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets is d
   input:
     - {{ bam }}
     - {{ bam_index }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
     - {{ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets }}
     - {{ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_vcf }}
   output: {{ vcf }}
@@ -202,7 +206,7 @@ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets is d
     mkdir -p "{{ temp_dir }}"
 
     freebayes \
-      --fasta-reference "{{ constants.grandcanyon[reference].reference_fasta }}" \
+      --fasta-reference "{{ aligner_reference.fasta }}" \
       --targets "{{ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets }}" \
       --variant-input "{{ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_vcf }}" \
       --only-use-input-alleles \
@@ -218,7 +222,7 @@ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets is d
   input:
     - {{ bam }}
     - {{ bam_index }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output: {{ temp_dir }}/{{ bam|basename }}.sexCheck.nonPARreadCount.txt
   {% if bam_level is sameas false %}
   reset: predecessors
@@ -275,7 +279,7 @@ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets is d
       {% if sample.glprep not in 'longread' %}
       -f 67 \
       {% endif %}
-      -T {{ constants.grandcanyon[reference].reference_fasta }} \
+      -T {{ aligner_reference.fasta }} \
       {{ bam }} \
       chrX:2781480-155701382 chrX:156030896-156040895 > {{ temp_dir }}/{{ bam|basename }}.sexCheck.nonPARreadCount.txt
     samtools view \
@@ -284,7 +288,7 @@ constants.grandcanyon[reference].tool_resources.sex_check.sex_check_targets is d
       {% if sample.glprep not in 'longread' %}
       -f 67 \
       {% endif %}
-      -T {{ constants.grandcanyon[reference].reference_fasta }} \
+      -T {{ aligner_reference.fasta }} \
       {{ bam }} \
       chrY:2781480-56887902 chrY:57217416-57227415 >> {{ temp_dir }}/{{ bam|basename }}.sexCheck.nonPARreadCount.txt
 

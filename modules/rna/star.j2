@@ -12,11 +12,7 @@
 {% set star_bam_sorted %}{{ temp_dir }}/{{ sample.name }}.Aligned.sorted.bam{% endset %}
 {% set star_bam_md %}{{ temp_dir }}/{{ sample.name }}.md.bam{% endset %}
 
-{% if constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-{% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-{% else %}
-{% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-{% endif %}
+{% set reference_fasta %}{{ sample.aligner_references[aligner].fasta }}{% endset %}
 
 {# Here we build up lists of all the fastq files and rg lines for this sample #}
 {% set r1fqlist = [] %}

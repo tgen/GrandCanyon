@@ -7,11 +7,7 @@
 {% set star_bam %}temp/{{ sample.gltype }}/quant/star/{{ sample.name }}/{{ sample.name }}.star.bam{% endset %}
 {% set star_bai %}{{ star_bam }}.bai{% endset %}
 
-{% if constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-{% else %}
-  {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-{% endif %}
+{% set reference_fasta %}{{ sample.aligner_references['star'].fasta }}{% endset %}
 
 {# blacklist / protein domains / known fusions bundled in the container are hg38-only #}
 {% set arriba_db %}/usr/local/var/lib/arriba{% endset %}

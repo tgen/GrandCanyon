@@ -92,6 +92,26 @@
     {% set raise_msg %}reference_fasta not defined! constants.grandcanyon.{{ reference }}.reference_fasta is not in pipeline.yaml or user supplied input{% endset %}
     {{ raise(raise_msg) }}
 {% endif %}
+
+{# Reference bundles are selected once per sample + aligner and consumed downstream instead of re-deciding on reference_fasta_no_alt. #}
+{% set full_reference_resources = {
+    'fasta': constants.grandcanyon[reference].reference_fasta,
+    'fai': constants.grandcanyon[reference].reference_fai,
+    'dict': constants.grandcanyon[reference].reference_dict
+} %}
+{% set reference_resources = {'full': full_reference_resources} %}
+{% if constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
+    {% set no_alt_reference_fasta = constants.grandcanyon[reference].reference_fasta_no_alt %}
+    {% do reference_resources.update({
+        'no_alt': {
+            'fasta': no_alt_reference_fasta,
+            'fai': no_alt_reference_fasta ~ '.fai',
+            'dict': no_alt_reference_fasta | replace('.fa', '.dict')
+        }
+    }) %}
+{% endif %}
+{% set no_alt_reference_resources = reference_resources.no_alt if reference_resources.no_alt is defined else full_reference_resources %}
+
 {% if constants.grandcanyon[reference].reference_gfa is defined %}
     {% from 'utilities/prepare_resources.j2' import prepare_pangenome_reference with context %}
     {% if constants.grandcanyon[reference].reference_hapl is not defined
@@ -322,17 +342,43 @@
     {% endif %}
 {% endfor %}
 
+{# Assay codes that indicate a methylation-aware library prep. Samples with these
+   assay codes are restricted to methylation-aware workflows (minibwa --meth and
+   methylation callers) and are not sent through standard variant callers or
+   variant-based QC. #}
+{% set methylated_assay_codes = ['WTAPS'] %}
 {% for sample in samples.values() %}
-    {% do sample.update({'aligners': []}) %}
+    {% set assay_code = sample.assayCode|default('')|string|upper %}
+    {% do sample.update({'is_methylated': assay_code in methylated_assay_codes}) %}
+{% endfor %}
+
+{% for sample in samples.values() %}
+    {# Keep sample.aligners as strings for existing task naming/conditionals; attach the selected reference bundle separately. #}
+    {% do sample.update({'aligners': [], 'aligner_references': {}}) %}
+    {% if sample.gltype == 'rna' %}
+        {% do sample.aligner_references.update({
+            'star': no_alt_reference_resources,
+            'minimap2': no_alt_reference_resources,
+            'bwa': no_alt_reference_resources
+        }) %}
+    {% else %}
+        {% do sample.aligner_references.update({
+            'bwa': full_reference_resources,
+            'vg_giraffe': full_reference_resources,
+            'pbalign': full_reference_resources,
+            'minimap2': full_reference_resources,
+            'minibwa': no_alt_reference_resources
+        }) %}
+    {% endif %}
 
     {% if sample.gltype in ['genome', 'exome'] and sample.glprep not in ['longread'] %}
-        {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_bwa"]|default(false) %}
+        {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_bwa"]|default(false) and not sample.is_methylated %}
             {% do sample.aligners.append('bwa') %}
         {% endif %}
         {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_minibwa"]|default(false) %}
             {% do sample.aligners.append('minibwa') %}
         {% endif %}
-        {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_vg_giraffe"]|default(false) %}
+        {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_vg_giraffe"]|default(false) and not sample.is_methylated %}
             {% do sample.aligners.append('vg_giraffe') %}
         {% endif %}
     {% else %}

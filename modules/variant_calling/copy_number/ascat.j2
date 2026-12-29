@@ -1,4 +1,6 @@
 {%- macro ascat(sample_or_pair, aligner) %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if sample_or_pair.normal is defined %}
   {%- set bam %}temp/{{ sample_or_pair.gltype }}/alignment/{{ aligner }}/{{ sample_or_pair.tumor.name }}/{{ sample_or_pair.tumor.name }}.{{ aligner }}.bam{% endset %}
@@ -33,8 +35,8 @@
     - {{ normal_bam }}
     {% endif %}
     - {{ bam }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.fasta }}
+    - {{ aligner_reference.dict }}
     - {{ constants.grandcanyon[reference].tool_resources.ascat.ascat_resources }}
     {% if sample_or_pair.gltype == 'exome' %}
     - {{ capture_kit_bed }}
@@ -67,14 +69,14 @@
       {% else %}
       -o {{ temp_dir }}/{{ sample_or_pair.name }}_alleleFrequencies_chr${i}.txt \
       {% endif %}
-      -r {{ constants.grandcanyon[reference].reference_fasta }}.fai
+      -r {{ aligner_reference.fai }}
 
     {% if input_config in 'paired' %}
     alleleCounter \
       -l {{ constants.grandcanyon[reference].tool_resources.ascat.ascat_resources }}/WGS/loci/G1000_loci_hg38_chr${i}.txt \
       -b {{ normal_bam }} \
       -o {{ temp_dir }}/{{ sample_or_pair.normal.name }}_alleleFrequencies_chr${i}.txt \
-      -r {{ constants.grandcanyon[reference].reference_fasta }}.fai
+      -r {{ aligner_reference.fai }}
     {% endif %}
     done
 

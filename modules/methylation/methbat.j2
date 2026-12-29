@@ -1,4 +1,5 @@
 {% macro methbat(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set results_dir %}{{ sample.gltype }}/methylation/methbat/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -7,7 +8,7 @@
   reset: predecessors
   input:
     - {{ bam }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ results_dir }}/{{ sample.name }}.{{ aligner }}.5mC.bed.gz
   cpus: 8

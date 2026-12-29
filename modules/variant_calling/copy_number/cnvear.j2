@@ -1,4 +1,6 @@
 {% macro cnvear(sample_or_pair, input_seg, input_tool, aligner='bwa') %}
+{% set reference_sample = sample_or_pair.normal if sample_or_pair.normal is defined else sample_or_pair %}
+{% set aligner_reference = reference_sample.aligner_references[aligner] %}
 
 {% if input_seg.endswith('.seg') %}
   {% set seg_prefix = input_seg.split('.')[:-1]|join('.') %}
@@ -29,7 +31,7 @@
     - {{ constants.grandcanyon[reference].tool_resources.cnvear.fish_probe_locations }}
     {% endif %}
     - {{ constants.grandcanyon[reference].gtf }}
-    - {{ constants.grandcanyon[reference].reference_dict }}
+    - {{ aligner_reference.dict }}
   output:
     - {{ output_dir }}/{{ cnvear_output }}
     - {{ output_dir }}/{{ cnvear_probes }}
@@ -72,7 +74,7 @@
     bedtools intersect -a {{ output_dir }}/cnvear_gtf_to_gene.bed -b stdin -wa | \
     sort -k1,1V -k2,2n -k3,3n -u > {{ output_dir }}/{{ cnvear_probes }}
 
-    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ constants.grandcanyon[reference].reference_dict }} |\
+    grep 'SN:\(chr\)\?[0-9XY]\+\([a-z]\)\?\s' {{ aligner_reference.dict }} |\
       sed 's/SN://;s/LN://' |\
       awk '{ OFS="\t" ; print $2, $2 }' \
       > {{ output_dir }}/refseq_hgvs_chrom_key.tsv

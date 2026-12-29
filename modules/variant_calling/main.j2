@@ -60,7 +60,7 @@
 
 {%- macro constitutional_variant_calling(samples) %}
 
-{%- for sample in samples.values() if sample.gltype in ('exome','genome') and sample.subGroup|lower in ('constitutional','germline','normal','control') %}
+{%- for sample in samples.values() if sample.gltype in ('exome','genome') and sample.subGroup|lower in ('constitutional','germline','normal','control') and not sample.is_methylated|default(false) %}
 
   {% for aligner in sample.aligners %}
 
@@ -197,7 +197,7 @@
 ############}
 
 {% set sample_tuples = [] %}
-{% for assay_code, sample_tuple in samples.values()|selectattr('subGroup', 'eq', 'Constitutional')|groupby('assayCode') %}
+{% for assay_code, sample_tuple in samples.values()|selectattr('subGroup', 'eq', 'Constitutional')|rejectattr('is_methylated')|groupby('assayCode') %}
   {% set sample = sample_tuple|first %}
   {% set tuple_name %}{{ project }}_{{ assay_code }}{% endset %}
   {% if sample_tuple | length > 1 %}
@@ -247,9 +247,12 @@
       {% endif %}
     {% endif %}
     {% set child = samples.values()|selectattr('sampleMergeKey', 'eq', sample.sampleMergeKey)|first|default(none) %}
-    {% do trio.update({'name': familyCode, 'gltype': child.gltype, 'child': child, 'parents': parents}) %}
+    {% if not child.is_methylated|default(false) and parents|selectattr('is_methylated')|list|length == 0 %}
+      {% do trio.update({'name': familyCode, 'gltype': child.gltype, 'child': child, 'parents': parents}) %}
+    {% endif %}
   {% endfor %}
 
+  {% if trio is not empty %}
   {{- create_ped(trio) }}
 
   {% for aligner in trio.child.aligners %}
@@ -273,6 +276,7 @@
     {% endif %}
 
   {% endfor %}
+  {% endif %}
 {% endif %}
 
 {% endmacro %}
@@ -281,7 +285,7 @@
 
 {% set pairs = [] %}
 {% set tumors_with_normal = [] %}
-{% for tumor in samples.values() if tumor.subGroup|lower in ('tumor','tumour','case') and tumor.gltype in ('exome','genome') %}
+{% for tumor in samples.values() if tumor.subGroup|lower in ('tumor','tumour','case') and tumor.gltype in ('exome','genome') and not tumor.is_methylated|default(false) %}
 
   {% if tasks['RNA_alignment_rna_alignment_STAR']|default(false) and tumor.dnaRnaMergeKey is defined %}
     {% for rna in samples.values() if rna.dnaRnaMergeKey is defined and rna.dnaRnaMergeKey == tumor.dnaRnaMergeKey and rna.gltype == 'rna' %}
@@ -293,13 +297,13 @@
   {% endif %}
   
   {% if tumor.gltype in 'exome' %}
-    {% for normal in samples.values() if normal.subGroup|lower in ('constitutional','germline','normal','control') and normal.gltype == tumor.gltype and normal.capture_kit_code == tumor.capture_kit_code %}
+    {% for normal in samples.values() if normal.subGroup|lower in ('constitutional','germline','normal','control') and normal.gltype == tumor.gltype and normal.capture_kit_code == tumor.capture_kit_code and not normal.is_methylated|default(false) %}
       {% set pair_name = normal.name + '-' + tumor.name %}
       {% do pairs.append({'name': pair_name, 'gltype': normal.gltype, 'glprep': normal.glprep, 'normal': normal, 'tumor': tumor}) %}
       {% do tumors_with_normal.append(tumor) %}
     {% endfor %}
   {% else %}
-    {% for normal in samples.values() if normal.subGroup|lower in ('constitutional','germline','normal','control') and normal.gltype == tumor.gltype and normal.glprep == tumor.glprep %}
+    {% for normal in samples.values() if normal.subGroup|lower in ('constitutional','germline','normal','control') and normal.gltype == tumor.gltype and normal.glprep == tumor.glprep and not normal.is_methylated|default(false) %}
       {% set pair_name = normal.name + '-' + tumor.name %}
       {% do pairs.append({'name': pair_name, 'gltype': normal.gltype, 'glprep': normal.glprep, 'normal': normal, 'tumor': tumor}) %}
       {% do tumors_with_normal.append(tumor) %}
@@ -310,7 +314,7 @@
 {############
 # This generates tasks for true tumor only compatible variant callers
 ############}
-{%- for sample in samples.values() if sample.gltype in ('exome','genome') and sample.subGroup|lower in ('tumor','tumour','case') %}
+{%- for sample in samples.values() if sample.gltype in ('exome','genome') and sample.subGroup|lower in ('tumor','tumour','case') and not sample.is_methylated|default(false) %}
 
   {% if sample not in tumors_with_normal or allow_tumor_only|default(false) %}
 

@@ -1,4 +1,5 @@
-{% macro somalier(family, tool, input_vcf) %}
+{% macro somalier(family, tool, input_vcf, aligner) %}
+{% set aligner_reference = family.child.aligner_references[aligner] %}
 
 {% set temp_dir %}temp/{{ family.gltype }}/joint_variant_calling/qc/somalier/{{ tool }}/{{ family.name }}{% endset %}
 {% set results_dir %}{{ family.gltype }}/joint_variant_calling/qc/somalier/{{ tool }}/{{ family.name }}{% endset %}
@@ -8,7 +9,7 @@
   input:
     - {{ input_vcf }}
     - {{ ped_file }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ results_dir }}/{{ family.name }}.groups.tsv
     - {{ results_dir }}/{{ family.name }}.html
@@ -31,7 +32,7 @@
     somalier extract \
       --out-dir {{ temp_dir }}/extracted \
       --sites {{ temp_dir }}/sites.vcf.gz \
-      --fasta {{ constants.grandcanyon[reference].reference_fasta }} \
+      --fasta {{ aligner_reference.fasta }} \
       {{ input_vcf }}
 
     somalier relate \

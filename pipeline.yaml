@@ -193,6 +193,8 @@ constants:
       digest: e4c48b1470f2524da5734ebd84232446feec0e332b28e08c8997c3f21dffdc8e
     subread:
       container: quay.io/biocontainers/subread:2.1.1--h577a1d6_0
+    sv_annot:
+      container: ghcr.io/tgen/containers/sv_annot-rs:0.1.0
     thred:
       container: ghcr.io/tgen/containers/thred:1.1.0-23080712
     trgt:

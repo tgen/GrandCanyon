@@ -1,6 +1,7 @@
 {% from 'modules/qc/stats2json.j2' import stats2json with context %}
 
 {% macro bam_qc_gatk_collectwgsmetrics(sample, libraryCount, sample_lb, aligner='bwa', bam_level=true) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 {% if tasks["Genome_quality_control_stats_gatk_CollectWgsMetrics"]|default(false) %}
 
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
@@ -26,7 +27,7 @@
   input:
     - {{ bam }}
     - {{ bam_index }}
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ output }}
     {% if libraryCount == 1 %}
@@ -51,7 +52,7 @@
       --USE_FAST_ALGORITHM false \
       --INPUT {{ bam }} \
       --OUTPUT {{ output }} \
-      --REFERENCE_SEQUENCE {{ constants.grandcanyon[reference].reference_fasta }}
+      --REFERENCE_SEQUENCE {{ aligner_reference.fasta }}
 
     {% if libraryCount == 1 %}
       cp {{ output }} {{ sample_lb_output }}
@@ -62,6 +63,7 @@
 
 
 {% macro bam_qc_gatk_collectwgsmetricswithnonzerocoverage(sample, libraryCount, sample_lb, aligner='bwa', bam_level=true) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 {% if tasks["Genome_quality_control_stats_gatk_CollectWgsMetricsWithNonZeroCoverage"]|default(false) %}
 
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
@@ -84,7 +86,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ output }}
     - {{ output }}.pdf
@@ -111,7 +113,7 @@
       --INPUT {{ bam }} \
       --OUTPUT {{ output }} \
       --CHART_OUTPUT {{ output }}.pdf \
-      --REFERENCE_SEQUENCE {{ constants.grandcanyon[reference].reference_fasta }}
+      --REFERENCE_SEQUENCE {{ aligner_reference.fasta }}
 
     {% if libraryCount == 1 %}
       cp {{ output }} {{ sample_lb_output }}
@@ -129,6 +131,7 @@
 
 
 {% macro bam_qc_gatk_collectrawwgsmetrics(sample, libraryCount, sample_lb, aligner='bwa', bam_level=true) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 {% if tasks["Genome_quality_control_stats_gatk_CollectRawWgsMetrics"]|default(false) %}
 
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
@@ -149,7 +152,7 @@
   input: 
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ dna_metrics }}
     {% if libraryCount == 1 %}
@@ -174,7 +177,7 @@
       --USE_FAST_ALGORITHM false \
       --INPUT "{{ bam }}" \
       --OUTPUT "{{ dna_metrics }}" \
-      --REFERENCE_SEQUENCE "{{ constants.grandcanyon[reference].reference_fasta }}" \
+      --REFERENCE_SEQUENCE "{{ aligner_reference.fasta }}" \
       --INCLUDE_BQ_HISTOGRAM true
 
     {% if libraryCount == 1 %}

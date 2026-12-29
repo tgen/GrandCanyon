@@ -1,4 +1,5 @@
 {% macro pbsv(sample, aligner) %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
 
 {%- set bam %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.bam{% endset %}
 {%- set temp_dir %}temp/{{ sample.gltype }}/constitutional_structural_calls/pbsv/{{ sample.name }}_{{ aligner }}{% endset %}
@@ -11,7 +12,7 @@
   input:
     - {{ bam }}
     - {{ bam }}.bai
-    - {{ constants.grandcanyon[reference].reference_fasta }}
+    - {{ aligner_reference.fasta }}
   output:
     - {{ all_vcf }}
   cpus: 8
@@ -26,7 +27,7 @@
       {{ results_dir }}/{{ sample.name }}.svsig.gz
 
     pbsv call \
-      {{ constants.grandcanyon[reference].reference_fasta }} \
+      {{ aligner_reference.fasta }} \
       {{ results_dir }}/{{ sample.name }}.svsig.gz \
       {{ all_vcf }}
 

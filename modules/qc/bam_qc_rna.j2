@@ -8,13 +8,9 @@
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
   {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
 
-  {% if constants.grandcanyon[reference].reference_fasta_no_alt is defined %}
-    {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta_no_alt }}{% endset %}
-    {% set reference_dict %}{{ constants.grandcanyon[reference].reference_fasta_no_alt | replace('.fa','.dict') }}{% endset %}
-  {% else %}
-    {% set reference_fasta %}{{ constants.grandcanyon[reference].reference_fasta }}{% endset %}
-    {% set reference_dict %}{{ constants.grandcanyon[reference].reference_dict }}{% endset %}
-  {% endif %}
+  {% set aligner_reference = sample.aligner_references[aligner] %}
+  {% set reference_fasta = aligner_reference.fasta %}
+  {% set reference_dict = aligner_reference.dict %}
   {% if bam_level is sameas false %}
     {% set task %}{{ sample.name }}_{{ sample_lb }}_{{ aligner }}{% endset %}
     {% set bam_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}_{{ sample_lb }}{% endset %}
