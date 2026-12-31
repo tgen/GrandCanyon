@@ -9,6 +9,8 @@
   {% set bam %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram{% endset %}
   {% set bam_index %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram.crai{% endset %}
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
+  {% set all_reads_file %}{{ results_dir }}/{{ bam|basename }}.all_reads.hs_metrics{% endset %}
+  {% set library_file %}{{ results_dir }}/{{ bam|basename }}.library.hs_metrics{% endset %}
   {% set output_file %}{{ results_dir }}/{{ bam|basename }}.hs_metrics{% endset %}
   {% set output_file_json %}{{ output_file }}.json{% endset %}
 
@@ -36,13 +38,39 @@
       --java-options "-Xmx14G" \
       --METRIC_ACCUMULATION_LEVEL null \
       --METRIC_ACCUMULATION_LEVEL ALL_READS \
-      --METRIC_ACCUMULATION_LEVEL LIBRARY \
       --COVERAGE_CAP 20000 \
       --INPUT {{ bam }} \
-      --OUTPUT {{ output_file }} \
+      --OUTPUT {{ all_reads_file }} \
       --REFERENCE_SEQUENCE {{ aligner_reference.fasta }} \
       --TARGET_INTERVALS {{ sample.capture_kit.targets_interval_list }} \
       --BAIT_INTERVALS {{ sample.capture_kit.baits_interval_list }}
+
+    gatk CollectHsMetrics \
+      --java-options "-Xmx14G" \
+      --METRIC_ACCUMULATION_LEVEL null \
+      --METRIC_ACCUMULATION_LEVEL LIBRARY \
+      --COVERAGE_CAP 20000 \
+      --INPUT {{ bam }} \
+      --OUTPUT {{ library_file }} \
+      --REFERENCE_SEQUENCE {{ aligner_reference.fasta }} \
+      --TARGET_INTERVALS {{ sample.capture_kit.targets_interval_list }} \
+      --BAIT_INTERVALS {{ sample.capture_kit.baits_interval_list }}
+
+    awk '
+      NR==FNR {
+        if (/^## METRICS CLASS/) { m=1; next }
+        if (m && !h) { h=1; next }
+        if (m && /^[[:space:]]*$/) { m=0; next }
+        if (m) { lib = lib $0 "\n" }
+        next
+      }
+      /^## METRICS CLASS/ { in_m=1 }
+      in_m && !ins && /^[[:space:]]*$/ { printf "%s", lib; ins=1 }
+      { print }
+      END { if (!ins) printf "%s", lib }
+    ' {{ library_file }} {{ all_reads_file }} > {{ output_file }}
+
+    rm {{ library_file }} {{ all_reads_file }}
 
 {{- stats2json(sample.gltype, sample.name, task, output_file, output_file_json, "picard_hs_metrics", sample=sample) }}
 
