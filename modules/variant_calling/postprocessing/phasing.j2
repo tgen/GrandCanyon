@@ -1,0 +1,24 @@
+{% from 'modules/variant_calling/postprocessing/whatshap.j2' import whatshap_phase, whatshap_haplotag with context %}
+{% from 'modules/variant_calling/postprocessing/longphase.j2' import longphase_phase, longphase_haplotag with context %}
+
+{% macro phase_and_haplotag(sample, aligner, variant_caller) %}
+
+{% if tasks[sample.gltype|capitalize+"_variant_calling_phasing_longphase"]|default(false) %}
+  {{- longphase_phase(sample, aligner, variant_caller) }}
+  {{- longphase_haplotag(sample, aligner, variant_caller) }}
+{% else %}
+  {{- whatshap_phase(sample, aligner, variant_caller) }}
+  {{- whatshap_haplotag(sample, aligner, variant_caller) }}
+{% endif %}
+
+{% endmacro %}
+
+{% macro haplotag_from(sample, aligner, variant_caller, phased_vcf) %}
+
+{% if tasks[sample.gltype|capitalize+"_variant_calling_phasing_longphase"]|default(false) %}
+  {{- longphase_haplotag(sample, aligner, variant_caller, phased_vcf) }}
+{% else %}
+  {{- whatshap_haplotag(sample, aligner, variant_caller, phased_vcf) }}
+{% endif %}
+
+{% endmacro %}

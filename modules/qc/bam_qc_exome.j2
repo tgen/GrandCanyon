@@ -1,0 +1,79 @@
+{% from 'modules/qc/stats2json.j2' import stats2json with context %}
+
+{% macro bam_qc_gatk_collecthsmetrics(sample, aligner='bwa') %}
+{% set aligner_reference = sample.aligner_references[aligner] %}
+
+{% if tasks["Exome_quality_control_stats_gatk_CollectHsMetrics"]|default(false) %}
+
+  {% set task %}{{ sample.name }}_{{ aligner }}{% endset %}
+  {% set bam %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram{% endset %}
+  {% set bam_index %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram.crai{% endset %}
+  {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
+  {% set all_reads_file %}{{ results_dir }}/{{ bam|basename }}.all_reads.hs_metrics{% endset %}
+  {% set library_file %}{{ results_dir }}/{{ bam|basename }}.library.hs_metrics{% endset %}
+  {% set output_file %}{{ results_dir }}/{{ bam|basename }}.hs_metrics{% endset %}
+  {% set output_file_json %}{{ output_file }}.json{% endset %}
+
+- name: gatk_collecthsmetrics_{{ task }}
+  tags: [{{ sample.gltype }}, quality_control, stats, gatk_CollectHsMetrics, {{ sample.name }}]
+  input:
+    - {{ bam }}
+    - {{ bam_index }}
+    - {{ aligner_reference.fasta }}
+    - {{ sample.capture_kit.targets_interval_list }}
+    - {{ sample.capture_kit.baits_interval_list }}
+  output: {{ output_file }}
+  walltime: "8:00:00"
+  cpus: 2
+  mem: 16G
+  queue_preset: "DEFAULT"
+  container: {{ constants.tools.gatk.container }}
+  cmd: |
+    set -eu
+    set -o pipefail
+
+    mkdir -p {{ results_dir }}
+
+    gatk CollectHsMetrics \
+      --java-options "-Xmx14G" \
+      --METRIC_ACCUMULATION_LEVEL null \
+      --METRIC_ACCUMULATION_LEVEL ALL_READS \
+      --COVERAGE_CAP 20000 \
+      --INPUT {{ bam }} \
+      --OUTPUT {{ all_reads_file }} \
+      --REFERENCE_SEQUENCE {{ aligner_reference.fasta }} \
+      --TARGET_INTERVALS {{ sample.capture_kit.targets_interval_list }} \
+      --BAIT_INTERVALS {{ sample.capture_kit.baits_interval_list }}
+
+    gatk CollectHsMetrics \
+      --java-options "-Xmx14G" \
+      --METRIC_ACCUMULATION_LEVEL null \
+      --METRIC_ACCUMULATION_LEVEL LIBRARY \
+      --COVERAGE_CAP 20000 \
+      --INPUT {{ bam }} \
+      --OUTPUT {{ library_file }} \
+      --REFERENCE_SEQUENCE {{ aligner_reference.fasta }} \
+      --TARGET_INTERVALS {{ sample.capture_kit.targets_interval_list }} \
+      --BAIT_INTERVALS {{ sample.capture_kit.baits_interval_list }}
+
+    awk '
+      NR==FNR {
+        if (/^## METRICS CLASS/) { m=1; next }
+        if (m && !h) { h=1; next }
+        if (m && /^[[:space:]]*$/) { m=0; next }
+        if (m) { lib = lib $0 "\n" }
+        next
+      }
+      /^## METRICS CLASS/ { in_m=1 }
+      in_m && !ins && /^[[:space:]]*$/ { printf "%s", lib; ins=1 }
+      { print }
+      END { if (!ins) printf "%s", lib }
+    ' {{ library_file }} {{ all_reads_file }} > {{ output_file }}
+
+    rm {{ library_file }} {{ all_reads_file }}
+
+{{- stats2json(sample.gltype, sample.name, task, output_file, output_file_json, "picard_hs_metrics", sample=sample) }}
+
+{% endif %}
+
+{% endmacro %}
