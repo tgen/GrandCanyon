@@ -35,6 +35,14 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 
 **Version:** 2.28 (`/home/tgenref/containers/minimap2-samtools_2.28_1.20.sif`)
 
+### pbalign {: #pbalign }
+
+**Purpose:** Fast HiFi read and contig aligner.
+
+**Role in GrandCanyon:** PacBio HiFi-native aligner for long-read DNA samples, enabled with `*_alignment_dna_alignment_pbalign`. Replaces the minimap2/pbmm2 path for PacBio HiFi reads using the HIFI preset and writes a sorted CRAM with a CRAI index (`pbsamoa` writes CRAM 3.1 by default, which htslib/samtools ≥ 1.12 can read). A reference `.pai` index is built once per reference. Contig alignment (`--preset CONTIG`) and read lifting (`--assembly-index`/`--assembly-bam`) are used by the pbhifiasm assembly route. The aligned BAM is the documented input of pbdv.
+
+**Version:** 20261201b (`ghcr.io/tgen/containers/pblab:20261201b`)
+
 ### VG Giraffe {: #vg-giraffe }
 
 **Purpose:** Pangenome-aware short-read aligner.
@@ -69,7 +77,7 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 
 **Role in GrandCanyon:** Constitutional calling via HaplotypeCaller (GVCF) followed by GenotypeGVCFs. Task keys: `*_variant_calling_snp_indel_caller_haplotypecaller` and `*_variant_calling_joint_variant_caller_gatk`.
 
-**Version:** 4.5.0.0 (`broadinstitute/gatk:4.5.0.0`)
+**Version:** 4.7.0.0 (`broadinstitute/gatk:4.7.0.0`)
 
 ### DeepVariant {: #deepvariant }
 
@@ -151,6 +159,14 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 
 **Version:** 1.8.3 (`quay.io/biocontainers/vardict-java:1.8.3--hdfd78af_0`)
 
+### pbdv {: #pbdv }
+
+**Purpose:** GPU-accelerated small-variant caller for PacBio HiFi data (reimplementation of DeepVariant 1.10.0 with the PACBIO model).
+
+**Role in GrandCanyon:** Constitutional SNV/indel calling for PacBio long-read samples, enabled with `*_variant_calling_snp_indel_caller_pbdv`. Requires a GPU (compute capability 7.5+) and runs in the `DEEPVARIANT` queue. Produces a VCF and gVCF; a PASS-only VCF is written alongside. The documented input is the sorted pbalign BAM, and the pbhifiasm assembly route also calls pbdv on its lifted BAM.
+
+**Version:** 20261201b (`ghcr.io/tgen/containers/pblab:20261201b`)
+
 ## Somatic Variant Callers
 
 ### Mutect2 {: #mutect2 }
@@ -159,7 +175,7 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 
 **Role in GrandCanyon:** Somatic calling (`*_variant_calling_snp_indel_caller_mutect2`) and tumor-only mode against panel-of-normals.
 
-**Version:** 4.5.0.0 (`broadinstitute/gatk:4.5.0.0`)
+**Version:** 4.7.0.0 (`broadinstitute/gatk:4.7.0.0`)
 
 ### Lancet2 {: #lancet2 }
 
@@ -335,11 +351,19 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 
 ## Structural Variant Post-Processing
 
+### LongPhase {: #longphase }
+
+**Purpose:** Ultra-fast simultaneous phasing of SNVs and small indels with read-driven haplotagging.
+
+**Role in GrandCanyon:** Alternative phasing backend to WhatsHap for long-read BAMs, enabled with `*_variant_calling_phasing_longphase`. Phases constitutional DeepVariant calls and haplotags the resulting BAMs consumed by Severus and Wakhan (`--use-supplementary-tag` must be enabled when BAMs are haplotagged with LongPhase). Takes precedence over WhatsHap when both toggles are enabled. WhatsHap remains available with `*_variant_calling_phasing_whatshap`.
+
+**Version:** 2.1.1 (`quay.io/biocontainers/longphase:2.1.1--h4e109e1_0`)
+
 ### WhatsHap {: #whatshap }
 
 **Purpose:** Read-backed phasing and haplotype tagging.
 
-**Role in GrandCanyon:** Phases constitutional variants in long-read BAMs, enabled with `*_variant_calling_phasing_whatshap`.
+**Role in GrandCanyon:** Phases constitutional variants in long-read BAMs, enabled with `*_variant_calling_phasing_whatshap`. Sole backend unless `*_variant_calling_phasing_longphase` is enabled, in which case LongPhase is used for long-read samples.
 
 **Version:** 2.8 (`quay.io/biocontainers/whatshap:2.8--py312hf731ba3_0`)
 
@@ -361,6 +385,14 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 
 **Version:** 0.25.0 (`quay.io/biocontainers/hifiasm:0.25.0--h5ca1c30_0`)
 
+### pbhifiasm {: #pbhifiasm }
+
+**Purpose:** Fast diploid HiFi assembler (reimplementation of hifiasm).
+
+**Role in GrandCanyon:** CPU-only haplotype-resolved assembly of PacBio HiFi reads, enabled with `Genome_assembly_long_read_assembler_pbhifiasm`. Emits `hap1`/`hap2` contigs only (no collapsed primary contigs); hap1 feeds assembly QC and both haplotypes feed QUAST. The optional assembly route (`Genome_assembly_pbalign_lift_route`) assembles each sample, aligns the contigs with pbalign (`--preset CONTIG`), lifts the reads through the contigs, and calls pbdv on the lifted BAM (pblab workflow B).
+
+**Version:** 20261201b (`ghcr.io/tgen/containers/pblab:20261201b`)
+
 ### Verkko {: #verkko }
 
 **Purpose:** De novo genome assembly with chromosome-scale scaffolding.
@@ -368,14 +400,6 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 **Role in GrandCanyon:** Produces near-complete genome assemblies by integrating HiFi, ultra-long ONT, and Hi-C data, enabled with `Genome_assembly_long_read_assembler_verkko`. Verkko generates chromosome-scale scaffolds and is the preferred assembler for complete genome projects.
 
 **Version:** 2.3.2 (`quay.io/biocontainers/verkko:2.3.2--hb0edd9e_0`)
-
-### Shasta {: #shasta }
-
-**Purpose:** Large genome assembler for Oxford Nanopore long reads.
-
-**Role in GrandCanyon:** Assembles ultra-long Oxford Nanopore reads into draft genome assemblies, enabled with `Genome_assembly_long_read_assembler_shasta`. Shasta is the preferred assembler for projects relying on ONT data with high read lengths.
-
-**Version:** 0.11.1 (`quay.io/biocontainers/shasta:0.11.1--h4ac6f70_2`)
 
 ## Assembly QC Tools
 
@@ -444,6 +468,14 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 **Role in GrandCanyon:** Detects gene fusions from long-read RNA-seq data (`fusions/ctat_lr`).
 
 **Version:** 1.4.0 (`trinityctat/ctat_lr_fusion:1.4.0`)
+
+### Arriba {: #arriba }
+
+**Purpose:** Fast and accurate gene fusion detection from RNA-Seq data.
+
+**Role in GrandCanyon:** Short-read alternative to STAR-Fusion; consumes the chimeric-tagged, sorted STAR alignment BAM (`fusions/arriba`), enabled with `RNA_transcriptome_fusion_caller_arriba` and requires the STAR RNA alignment to be enabled. Uses the reference blacklist/protein-domain/known-fusion files bundled with the container (hg38 GRCh38 only; skipped with a warning for other references).
+
+**Version:** 2.5.1 (`quay.io/biocontainers/arriba:2.5.1--h87b9561_0`)
 
 ### Subread {: #subread }
 
@@ -525,7 +557,7 @@ A catalog of the bioinformatics tools used in the GrandCanyon pipeline, their ro
 
 **Role in GrandCanyon:** Per-sample alignment QC metrics, enabled with `*_quality_control_stats_gatk_CollectMultipleMetrics` (plus WGS metrics for genome data and `gatk_CollectRnaSeqMetrics` for RNA).
 
-**Version:** 4.5.0.0 (`broadinstitute/gatk:4.5.0.0`)
+**Version:** 4.7.0.0 (`broadinstitute/gatk:4.7.0.0`)
 
 ### VerifyBamID2 {: #verifybamid2 }
 

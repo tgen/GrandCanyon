@@ -385,6 +385,12 @@ then it is not included in this list.
   This is the expected BAM filename and is used to merge data from multiple sequencing
   lanes or flowcells for data from the same specimen (rgsm) tested with the same assay
 
+- _sampleMergeFields_ (top-level, optional)
+  Overrides how data files are grouped into samples. Provide an ordered list of dataFiles
+  field names joined with `_` (e.g. `["sampleName", "rgpu"]`), or a map keyed by lowercase
+  glType with an optional `default` entry. When unset, samples are grouped by
+  `sampleMergeKey` (or `sampleName`).
+
 - _sampleName_  
   This is the expected base FASTQ filename.
 

@@ -17,7 +17,7 @@ nav_order: 2
 
 The configuration is a JSON file that describes your samples and their FASTQ files. GrandCanyon's `main.j2` template reads this data, groups the FASTQs into read groups and samples, and renders the analysis tasks.
 
-The key concept is that `dataFiles` is a **flat array with one entry per FASTQ file**. Each read group (`rgid`) must contain both an `R1` and an `R2` entry (identified by `fastqCode`), and samples are grouped by `sampleMergeKey` (or `sampleName`).
+The key concept is that `dataFiles` is a **flat array with one entry per FASTQ file**. Each read group (`rgid`) must contain both an `R1` and an `R2` entry (identified by `fastqCode`), and samples are grouped by `sampleMergeKey` (or `sampleName`), unless overridden with [`sampleMergeFields`](#grouping-samples-with-samplemergefields).
 
 ## Top-Level Structure
 
@@ -44,6 +44,7 @@ The key concept is that `dataFiles` is a **flat array with one entry per FASTQ f
 | `study` | string | Study name |
 | `pipeline` | string | Pipeline identifier - set to `grandcanyon` |
 | `dataFiles` | array | One entry per input FASTQ file (see below) |
+| `sampleMergeFields` | array or object | Optional override for how `dataFiles` entries are grouped into samples (see [Grouping Samples](#grouping-samples-with-samplemergefields)) |
 | `cram` | boolean | Write alignment output as CRAM instead of BAM |
 | `email` | string | Notification email |
 | `submitter` | string | Submitter name |
@@ -62,7 +63,7 @@ Additional LIMS/JetStream metadata fields that may appear in generated configs i
 
 ## The `dataFiles` Array
 
-Each entry describes one FASTQ file. Entries with the same `rgid` form a read group, and read groups with the same `sampleMergeKey` (or `sampleName`) form a sample.
+Each entry describes one FASTQ file. Entries with the same `rgid` form a read group, and read groups with the same `sampleMergeKey` (or `sampleName`) form a sample. The grouping key can be changed with [`sampleMergeFields`](#grouping-samples-with-samplemergefields).
 
 ```json
 {
@@ -168,10 +169,50 @@ For exome samples, the capture kit is selected automatically from `assayCode` (m
 
 For genomes, `assayCode` is not used to select a capture kit.
 
+### Methylation-Aware Assays (`WTAPS`)
+
+`WTAPS` indicates a methylated Illumina assay. Samples with `assayCode: WTAPS` are restricted to methylation-aware workflows:
+
+- Alignment is limited to `minibwa` (which runs with `--meth`); `bwa` and `vg_giraffe` are skipped.
+- Standard variant callers (constitutional, somatic, joint/trio, SV, CNV) and variant-based QC (`snpSniffer`, `VerifyBamID`, `sex_check`) are skipped.
+- Methylation calling (`rastair`) runs when the corresponding `*_methylation_methylation_caller_rastair` task is enabled.
+
 ### `sampleMergeKey` vs `sampleName`
 
 - **`sampleMergeKey`** - expected BAM filename; merges data from multiple sequencing lanes/flowcells for the same specimen and assay. Prevents different assays from being merged.
 - **`sampleName`** - expected base FASTQ filename; used as the grouping key when `sampleMergeKey` is absent.
+
+### Grouping Samples with `sampleMergeFields`
+
+By default, all `dataFiles` entries that share a `sampleMergeKey` form one sample (falling back to `sampleName` when `sampleMergeKey` is absent). The optional top-level `sampleMergeFields` setting overrides this grouping key.
+
+The value is an ordered **list of `dataFiles` field names**, which are joined with `_` to build the sample name. For example, to keep each sequencing unit (flowcell/lane) as its own sample:
+
+```json
+{
+  "sampleMergeFields": ["sampleName", "rgpu"]
+}
+```
+
+To merge more aggressively, or to apply different rules per sample type, use an object keyed by lowercase `glType` (`genome`, `exome`, `rna`, `matepair`) with an optional `default` entry for unlisted types:
+
+```json
+{
+  "sampleMergeFields": {
+    "default": ["sampleMergeKey"],
+    "rna": ["sampleName", "rgpu"]
+  }
+}
+```
+
+Rules and behavior:
+
+- Any field present on the `dataFiles` entry can be referenced, plus the derived fields `basename`, `gltype`, `glprep`, and `path`.
+- When `sampleMergeFields` is unset, empty, or does not match the sample's `glType` and has no `default`, the built-in `sampleMergeKey`/`sampleName` behavior applies.
+- A field that is missing or empty raises an error naming the field and the affected data file.
+- Every data file in a read group (`rgid`) must resolve to the same sample name; otherwise rendering fails.
+- The resulting name is used for output directories and BAM/CRAM filenames (`<glType>/alignment/<aligner>/<sample>/<sample>.<aligner>.cram`), so values should be filesystem-safe.
+- Splitting a specimen/assay across multiple samples (e.g. adding `rgpu` or `rgid`) multiplies the number of samples and downstream tasks. Trio lookup, somatic auto-pairing, and `create_ped` still key on `sampleMergeKey`, so a split produces one-lane or lane x lane pairs. `external_data` entries are keyed by the resolved sample name.
 
 ## Task Toggles
 
@@ -191,7 +232,8 @@ For example:
     "Genome_somatic_snp_indel_caller_gatk_mutect2": true,
     "Genome_somatic_merge_vcfs_vcfMerger2": true,
     "RNA_transcriptome_quantify_expression_salmon_fastqs": true,
-    "RNA_transcriptome_fusion_caller_STAR_Fusion": true
+    "RNA_transcriptome_fusion_caller_STAR_Fusion": true,
+    "RNA_transcriptome_fusion_caller_arriba": true,
   }
 }
 ```

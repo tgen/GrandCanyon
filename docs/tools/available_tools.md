@@ -6,7 +6,7 @@ permalink: tools/
 ---
 
 All tools are available as OCI images under our [packages](https://github.com/orgs/tgen/packages)  
-_Last Updated Oct 20th, 2025_
+_Last Updated Dec 8th, 2026_
 
 Version Implemented refers to the container versions declared in `constants.tools` of
 [`pipeline.yaml`](https://github.com/tgen/GrandCanyon/blob/main/pipeline.yaml).
@@ -18,6 +18,7 @@ Version Implemented refers to the container versions declared in `constants.tool
 | [bedtools](https://github.com/arq5x/bedtools2/releases) | 2.29.0 |
 | [b_pure](https://github.com/tgen/b_pure) | 1.2.0 |
 | [bwa-mem2](https://github.com/bwa-mem2/bwa-mem2) | 2.2.1 |
+| [arriba](https://github.com/suhrig/arriba) | 2.5.1 |
 | clair3 (hkubal) | 1.2.0 |
 | clairs (hkubal) | 0.4.3 |
 | cnvear (tgen) | 0.4.1 |
@@ -28,7 +29,7 @@ Version Implemented refers to the container versions declared in `constants.tool
 | [deeptrio](https://github.com/google/deepvariant/releases) | 1.10.0 |
 | [fastp](https://github.com/OpenGene/fastp) | 1.1.1 |
 | [freebayes](https://github.com/freebayes/freebayes/releases) | 1.3.10 |
-| [gatk](https://github.com/broadinstitute/gatk/releases) | 4.5.0.0 |
+| [gatk](https://github.com/broadinstitute/gatk/releases) | 4.7.0.0 |
 | [glnexus](https://github.com/dnanexus-rnd/GLnexus/releases) | 1.4.3 |
 | [hifiasm](https://github.com/chhylp123/hifiasm/releases) | 0.25.0 |
 | [hificnv](https://github.com/PacificBiosciences/HiFiCNV/releases) | 1.0.1 |
@@ -43,6 +44,9 @@ Version Implemented refers to the container versions declared in `constants.tool
 | [oarfish](https://github.com/COMBINE-lab/oarfish) | 0.10.0 |
 | pigeon (PacificBiosciences) | 26.2.0 |
 | [pbmm2](https://github.com/PacificBiosciences/pbmm2/releases) | 26.2.99 |
+| pbalign (PacificBiosciences [pblab](https://github.com/PacificBiosciences/pblab/releases)) | 20261201b |
+| pbdv (PacificBiosciences [pblab](https://github.com/PacificBiosciences/pblab/releases)) | 20261201b |
+| pbhifiasm (PacificBiosciences [pblab](https://github.com/PacificBiosciences/pblab/releases)) | 20261201b |
 | [salmon](https://github.com/COMBINE-lab/salmon/releases) | 2.3.2 |
 | [samtools](https://github.com/samtools/samtools/releases) | 1.20 |
 | [savana](https://github.com/rdemolins/savana/releases) | 1.3.7 |

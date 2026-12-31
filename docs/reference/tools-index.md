@@ -42,6 +42,7 @@ An index of the bioinformatics tools used in the GrandCanyon pipeline, organized
 | [MiniBWA](../tool-descriptions/#minibwa) | Fast alternative DNA alignment | Genome, exome |
 | [STAR](../tool-descriptions/#star) | Splice-aware RNA alignment and quantification | RNA |
 | [Minimap2](../tool-descriptions/#minimap2) | Long-read alignment (PacBio HiFi, ONT) | Genome, RNA (long-read) |
+| [pbalign](../tool-descriptions/#pbalign) | Fast HiFi read/contig alignment | Genome (PacBio) |
 | [VG Giraffe](../tool-descriptions/#vg-giraffe) | Pangenome-aware short-read alignment | Genome (pangenome) |
 
 ## Constitutional Variant Calling
@@ -53,6 +54,7 @@ Runs on `subGroup: constitutional` DNA samples. SNV/indel callers:
 | [GATK HaplotypeCaller](../tool-descriptions/#gatk-haplotypecaller) | Germline SNV/indel calling (GVCF + GenotypeGVCFs) | Genome, exome |
 | [DeepVariant](../tool-descriptions/#deepvariant) | Deep-learning SNV/indel caller | Short-read |
 | [DeepVariant (Pangenome)](../tool-descriptions/#deepvariant-pangenome) | Long-read optimized SNV/indel caller | Long-read |
+| [pbdv](../tool-descriptions/#pbdv) | GPU HiFi SNV/indel caller | Long-read (PacBio) |
 | [Clair3](../tool-descriptions/#clair3) | Neural network SNV/indel caller | Short-read and long-read |
 | [ClairS](../tool-descriptions/#clairs) | Long-read optimized SNV/indel caller | Long-read |
 | [Strelka2](../tool-descriptions/#strelka2) | Constitutional SNV/indel caller |
@@ -65,6 +67,7 @@ Runs on `subGroup: constitutional` DNA samples. SNV/indel callers:
 | [DeepTrio](../tool-descriptions/#deeptrio) | Trio-aware deep-learning joint calling |
 | [GLnexus](../tool-descriptions/#glnexus) | Cohort-level joint genotyping of gVCFs |
 | [Somalier](../tool-descriptions/#somalier) | Relatedness and sample-identity QC for joint calling |
+| [LongPhase](../tool-descriptions/#longphase) | Ultra-fast SNV/indel phasing and read haplotagging (long-read) |
 | [WhatsHap](../tool-descriptions/#whatshap) | Read-backed phasing (long-read) |
 
 ## Somatic Variant Calling
@@ -128,8 +131,8 @@ Runs on `subGroup: tumor` samples without a matched constitutional sample in the
 |------|---------|
 | [Flye](../tool-descriptions/#flye) | Long-read de novo assembly |
 | [HiFiASM](../tool-descriptions/#hifiasm) | Haplotype-resolved HiFi assembly |
+| [pbhifiasm](../tool-descriptions/#pbhifiasm) | Fast haplotype-resolved HiFi assembly |
 | [Verkko](../tool-descriptions/#verkko) | Chromosome-scale assembly (HiFi + ONT + Hi-C) |
-| [Shasta](../tool-descriptions/#shasta) | Ultra-long ONT assembly |
 | [Yak](../tool-descriptions/#yak) | K-mer profiling for assembly QC |
 
 ## Assembly QC
@@ -149,6 +152,7 @@ Runs on `subGroup: tumor` samples without a matched constitutional sample in the
 | [Salmon](../tool-descriptions/#salmon) | Alignment-free transcript quantification |
 | [STAR-Fusion](../tool-descriptions/#star-fusion) | Fusion transcript detection |
 | [CTAT-LR](../tool-descriptions/#ctat-lr) | Long-read fusion detection |
+| [Arriba](../tool-descriptions/#arriba) | Short-read fusion detection (alternative to STAR-Fusion) |
 | [Subread](../tool-descriptions/#subread) | featureCounts gene quantification (optional) |
 | [IsoSeq](../tool-descriptions/#isoseq) | Full-length transcript isoform discovery | Long-read RNA |
 | [Flair](../tool-descriptions/#flair) | Isoform identification and AS analysis | Long-read RNA |

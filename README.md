@@ -148,6 +148,12 @@ then it is not included in this list.
   sequencing lanes or flowcells for data from the same specimen (rgsm) tested
   with the same assay
 
+- _sampleMergeFields_ (top-level, optional)
+  Overrides how data files are grouped into samples. Provide an ordered list of
+  dataFiles field names joined with `_` (e.g. `["sampleName", "rgpu"]`), or a map
+  keyed by lowercase glType with an optional `default` entry. When unset, samples
+  are grouped by `sampleMergeKey` (or `sampleName`).
+
 - _sampleName_  
    This is the expected base FASTQ filename.
 
@@ -203,8 +209,9 @@ only the alignment task. A typical set of tasks looks like the following:
         "Exome_variant_calling_structural_caller_sniffles": false,
         "Genome_assembly_long_read_assembler_flye": false,
         "Genome_assembly_long_read_assembler_hifiasm": false,
-        "Genome_assembly_long_read_assembler_shasta": false,
+        "Genome_assembly_long_read_assembler_pbhifiasm": false,
         "Genome_assembly_long_read_assembler_verkko": false,
+        "Genome_assembly_pbalign": false,
         "Genome_quality_control_stats_gatk_CollectMultipleMetrics": true,
         "Genome_quality_control_stats_samtools_idxstats": true,
         "Genome_quality_control_stats_samtools_stats": true,

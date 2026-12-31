@@ -40,7 +40,7 @@ handling both short-read and long-read data types:
 GrandCanyon supports both short-read (Illumina) and long-read (PacBio HiFi, Oxford Nanopore) sequencing data.
 
 - **Alt-Aware Alignment**: BWA-MEM2 / MiniBWA (Short-read), Minimap2 (Long-read), VG Giraffe (Pangenome)
-- **De Novo Assembly**: Flye, HiFiASM, Verkko, Shasta (Long-read)
+- **De Novo Assembly**: Flye, HiFiASM, Verkko (Long-read)
 - **QC Metrics**: Samtools Stats, Flagstat, Idxstats; GATK CollectMultipleMetrics
 - **SNV/INDEL Variant Calling**:
   - Short-read: GATK HaplotypeCaller, DeepVariant, Strelka2, VarDict

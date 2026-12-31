@@ -64,7 +64,7 @@
       {% endif %}
     {% endfor %}
     {% from 'utilities/prepare_resources.j2' import prepare_pbalign_contig_index with context %}
-    {% for task in tasks if task.endswith("assembly_pbalign_lift_route") and tasks[task] %}
+    {% for task in tasks if task.endswith("assembly_pblab") and tasks[task] %}
       {% if loop.last %}
         {% if constants.grandcanyon[reference].pbalign_index is not defined %}
           {% set pbalign_index %}{{ constants.grandcanyon[reference].reference_fasta | dirname | dirname }}/tool_resources/pbalign/{{ constants.grandcanyon[reference].reference_fasta | basename }}.pai{% endset %}

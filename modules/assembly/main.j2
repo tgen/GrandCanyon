@@ -1,7 +1,7 @@
 {% from 'modules/assembly/flye.j2' import flye with context %}
 {% from 'modules/assembly/verkko.j2' import verkko with context %}
 {% from 'modules/assembly/hifiasm.j2' import hifiasm with context %}
-{% from 'modules/assembly/pbhifiasm.j2' import pbhifiasm, pbhifiasm_route with context %}
+{% from 'modules/assembly/pbhifiasm.j2' import pbhifiasm, pblab with context %}
 {% from 'modules/assembly/herro.j2' import herro with context %}
 {% from 'modules/assembly/meryl.j2' import meryl with context %}
 {% from 'modules/assembly/ul_filter.j2' import ul_filter with context %}
@@ -171,9 +171,9 @@
       {% endif %}
     {% endif %}
 
-    {% if tasks.Genome_assembly_pbalign_lift_route|default(false) %}
+    {% if tasks.Genome_assembly_pblab|default(false) %}
       {% for sample in samples.values() %}
-        {{- pbhifiasm_route(sample) }}
+        {{- pblab(sample) }}
       {% endfor %}
     {% endif %}
   {% endif %}
