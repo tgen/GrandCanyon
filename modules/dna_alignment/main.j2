@@ -6,7 +6,67 @@
 {% from 'modules/qc/main.j2' import bam_qc with context %}
 {% from 'utilities/remove_files.j2' import remove_files with context %}
 
+{% macro add_staged_file_input_paths(file, paths, convert_to_fastq=false, longread=false) -%}
+  {%- if file.fileType == 'ubam' -%}
+    {%- set basename = file.basename -%}
+    {%- set glprep = file.glPrep|default('')|lower -%}
+    {%- do paths.append('temp/ubams/' ~ basename) -%}
+    {%- if convert_to_fastq -%}
+      {%- set converted_prefix %}{{ basename | replace(".", "_") }}{% endset -%}
+      {%- if glprep not in ('longread', 'kinnexfulllength', 'cdna') -%}
+        {%- do paths.append('temp/fastqs/' ~ converted_prefix ~ '_R1.fastq.gz') -%}
+        {%- do paths.append('temp/fastqs/' ~ converted_prefix ~ '_R2.fastq.gz') -%}
+      {%- else -%}
+        {%- do paths.append('temp/fastqs/' ~ converted_prefix ~ '.fastq.gz') -%}
+        {%- if file.fastqCode|default('') == 'duplex' -%}
+          {%- do paths.append('temp/fastqs/' ~ converted_prefix ~ '.simplex.fastq.gz') -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- elif file.fileType in ('fastq', 'fasterq') -%}
+    {%- set basename = file.basename -%}
+    {%- do paths.append('temp/fastqs/' ~ basename) -%}
+    {%- if basename.endswith('.trimmed.fastq.gz') -%}
+      {%- set original_basename %}{{ basename | replace('.trimmed.fastq.gz', '.fastq.gz') }}{% endset -%}
+      {%- do paths.append('temp/fastqs/' ~ original_basename) -%}
+    {%- endif -%}
+    {%- if longread and basename.endswith('.fastq.gz') -%}
+      {%- set normalized_prefix %}{{ basename.split('.fastq.gz')[0] | replace(".", "_") }}{% endset -%}
+      {%- do paths.append('temp/fastqs/' ~ normalized_prefix ~ '.fastq.gz') -%}
+      {%- if file.fastqCode|default('') == 'duplex' -%}
+        {%- do paths.append('temp/fastqs/' ~ normalized_prefix ~ '.simplex.fastq.gz') -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro add_sample_input_paths(sample, paths, convert_to_fastq, longread) -%}
+  {%- for rgid, rg in sample.read_groups.items() -%}
+    {%- for file in rg.data_files -%}
+      {{- add_staged_file_input_paths(file, paths, convert_to_fastq=convert_to_fastq, longread=longread) -}}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endmacro %}
+
 {% macro dna_alignment(samples) %}
+
+  {% set assembly = namespace(enabled=false) %}
+  {% for task in tasks if task.startswith("Genome_assembly") and tasks[task] %}
+    {% set assembly.enabled = true %}
+  {% endfor %}
+
+  {# Assembly tasks that consume staged fastq/ubam inputs directly or through derived fastqs #}
+  {% set assembly_input_task_patterns = [
+    'yak_.*',
+    'extract_ultra_long_.*',
+    'dorado_herro_.*',
+    'meryl_.*',
+    'flye_.*',
+    'hifiasm_.*',
+    'pbhifiasm_.*',
+    'pblab_.*',
+    'verkko_.*',
+  ] %}
 
   {% for sample in samples.values() if sample.gltype in ['genome', 'exome'] and sample.glprep not in ['longread'] %}
     {% if sample.read_groups.values() | selectattr('data_files') | list | length > 0 %}
@@ -20,6 +80,7 @@
     #}
     {% set task_list = [] %}
     {% set files_to_remove = [] %}
+    {% set input_files_to_remove = [] %}
     {% set platform = (sample.read_groups.values()|first).rgpm|default('') %}
     {% if platform|lower in ['hiseq4000', 'novaseq6000', 'novaseqxplus'] %}
       {% set opt_dup_distance = 2500 %}
@@ -46,6 +107,11 @@
       {{- bam_qc(sample, aligner='bwa') }}
       {% set aligner = 'bwa' %}
       {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}{% endset %}
+      {% do files_to_remove.append(temp_dir ~ '/markdup_temp') %}
+      {% for rgid, rg in sample.read_groups.items() %}
+        {% do files_to_remove.append(temp_dir ~ '/' ~ rgid) %}
+        {% do files_to_remove.append('temp/fastqs/' ~ sample.name ~ '/' ~ rgid) %}
+      {% endfor %}
       {% for rglb, rg in sample.read_groups.values() | groupby('rglb') %}
         {% set file %}{{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.bam{% endset %}
         {% do files_to_remove.append(file) %}
@@ -65,13 +131,14 @@
       {{- bam_qc(sample, aligner='minibwa') }}
       {% set aligner = 'minibwa' %}
       {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}{% endset %}
+      {% do files_to_remove.append(temp_dir ~ '/markdup_temp') %}
+      {% for rgid, rg in sample.read_groups.items() %}
+        {% set file %}{{ temp_dir }}/{{ rgid }}{% endset %}
+        {% do files_to_remove.append(file) %}
+      {% endfor %}
       {% for rglb, rg in sample.read_groups.values() | groupby('rglb') %}
         {% set file %}{{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.bam{% endset %}
         {% do files_to_remove.append(file) %}
-        {% for rgid in rg %}
-          {% set file %}{{ temp_dir }}/{{ rgid.rgid }}{% endset %}
-          {% do files_to_remove.append(file) %}
-        {% endfor %}
         {% if sample.read_groups.values() | groupby('rglb') | length > 1 %}
           {% set file %}{{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.md.cram{% endset %}
           {% do files_to_remove.append(file) %}
@@ -88,13 +155,11 @@
       {{- bam_qc(sample, aligner='vg_giraffe')}}
       {% set aligner = 'vg_giraffe' %}
       {% set temp_dir %}temp/{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}{% endset %}
+      {% do files_to_remove.append(temp_dir ~ '/markdup_temp') %}
+      {% do files_to_remove.append(temp_dir ~ '/st_sort_temp') %}
       {% for rglb, rg in sample.read_groups.values() | groupby('rglb') %}
         {% set file %}{{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.bam{% endset %}
         {% do files_to_remove.append(file) %}
-        {% for rgid in rg %}
-          {% set file %}{{ temp_dir }}/{{ rgid.rgid }}{% endset %}
-          {% do files_to_remove.append(file) %}
-        {% endfor %}
         {% if sample.read_groups.values() | groupby('rglb') | length > 1 %}
           {% set file %}{{ temp_dir }}/{{ sample.name }}_{{ rglb }}.{{ aligner }}.md.cram{% endset %}
           {% do files_to_remove.append(file) %}
@@ -107,35 +172,26 @@
       {% endfor %}
     {% endif %}
 
-    {% for rgid, rg in sample.read_groups.items() %}
-      {% set r1fastq = rg.data_files|selectattr('fastqCode', 'eq', 'R1')|first %}
-      {% set r1fastq_path %}temp/fastqs/{{ r1fastq.basename }}{% endset %}
-      {% do files_to_remove.append(r1fastq_path) %}
+    {# Staged input files are derived from the sample read groups #}
+    {{ add_sample_input_paths(sample, input_files_to_remove, convert_to_fastq=true, longread=false) }}
 
-      {% set r2fastq = rg.data_files|selectattr('fastqCode', 'eq', 'R2')|first %}
-      {% set r2fastq_path %}temp/fastqs/{{ r2fastq.basename }}{% endset %}
-      {% do files_to_remove.append(r2fastq_path) %}
-
-      {% set ubam_list = rg.data_files|selectattr('fileType', 'eq', 'ubam')|list %}
-      {% if ubam_list | length > 0 %}
-        {% set ubam = ubam_list|first %}
-        {% set ubam_path %}temp/ubams/{{ ubam.basename}}{% endset %}
-        {% do files_to_remove.append(ubam_path) %}
+    {% set input_task_list = task_list %}
+    {% if assembly.enabled %}
+      {% set input_task_list = task_list + assembly_input_task_patterns %}
+    {% endif %}
+    {% if task_list | length > 0 %}
+      {% if files_to_remove | length > 0 %}
+        {{- remove_files(none, task_list | unique | list, files_to_remove | unique | list, sample.name ~ '_dna_alignment_intermediates') }}
       {% endif %}
-
-      {% set file %}temp/fastqs/{{ sample.name }}/{{ rgid }}{% endset %}
-      {% do files_to_remove.append(file) %}
-    {% endfor %}
-
-    {% set task_name %}{{ sample.name }}_dna_fastqs{% endset %}
-    {% if sample.aligners | length > 0 %}
-      {{- remove_files(none, task_list, files_to_remove, task_name) }}
+      {% if input_files_to_remove | length > 0 %}
+        {{- remove_files(none, input_task_list | unique | list, input_files_to_remove | unique | list, sample.name ~ '_dna_fastqs') }}
+      {% endif %}
     {% endif %}
     {% endif %}
   {% endfor %}
 
   {% for sample in samples.values() if sample.gltype in ['genome', 'exome'] and sample.glprep in ['longread'] %}
-    {% if tasks[sample.gltype|capitalize+"_alignment_dna_alignment_minimap2"]|default(false) %}
+    {% if 'minimap2' in sample.aligners %}
       {{- minimap2(sample) }}
       {{- bam_qc(sample, aligner='minimap2')}}
     {% endif %}
@@ -145,41 +201,43 @@
     {% endif %}
     {% set task_list = [] %}
     {% set files_to_remove = [] %}
-    {% set temp_dir %}temp/{{ sample.gltype }}/alignment/minimap2/{{ sample.name }}{% endset %}
-    {% for rgid, rg in sample.read_groups.items() %}
+    {% set input_files_to_remove = [] %}
+    {% if 'minimap2' in sample.aligners %}
+      {% set temp_dir %}temp/{{ sample.gltype }}/alignment/minimap2/{{ sample.name }}{% endset %}
+      {% do files_to_remove.append(temp_dir ~ '/st_sort_temp') %}
       {% if sample.read_groups.values() | groupby('rgid') | length > 1 %}
-        {% set file %}{{ temp_dir }}/{{ rg.rgid | replace("/", "_") }}{% endset %}
         {% set task %}minimap2_samtools_merge_rgids_{{ sample.name }}{% endset %}
-        {% do files_to_remove.append(file) %}
         {% do task_list.append(task) %}
+        {% for rgid, rg in sample.read_groups.items() %}
+          {% set file %}{{ temp_dir }}/{{ rg.rgid | replace("/", "_") }}{% endset %}
+          {% do files_to_remove.append(file) %}
+        {% endfor %}
       {% else %}
-        {% set task %}minimap2_{{ sample.name }}_{{ rgid | replace("/", "_") }}{% endset %}
-        {% do task_list.append(task) %}
+        {% for rgid, rg in sample.read_groups.items() %}
+          {% set task %}minimap2_{{ sample.name }}_{{ rgid | replace("/", "_") }}{% endset %}
+          {% do task_list.append(task) %}
+        {% endfor %}
       {% endif %}
-      {% for file in rg.data_files %}
-        {% set ubam %}temp/ubams/{{ file.basename }}{% endset %}
-        {% do files_to_remove.append(ubam) %}
-
-        {# fastqs only exist when the data file is fastq or the ubam->fastq conversion ran (minimap2 enabled) #}
-        {% if file.fileType != 'ubam' or tasks[sample.gltype|capitalize+"_alignment_dna_alignment_minimap2"]|default(false) %}
-        {% set fastq %}temp/fastqs/{{ file.basename.split('.fastq.gz')[0] | replace(".", "_") }}.fastq.gz{% endset %}
-        {% do files_to_remove.append(fastq) %}
-        {% if file.fastqCode == 'duplex' %}
-          {% set fastq %}temp/fastqs/{{ file.basename.split('.fastq.gz')[0] | replace(".", "_") }}.simplex.fastq.gz{% endset %}
-          {% do files_to_remove.append(fastq) %}
-        {% endif %}
-        {% endif %}
-      {% endfor %}
-    {% endfor %}
-
-    {% set task_name %}{{ sample.name }}_longread_dna_datafiles{% endset %}
-    {% if 'pbalign' in sample.aligners %}
-      {% do task_list.append('pbalign_' ~ sample.name) %}
     {% endif %}
-    {% if sample.aligners | length > 0 %}
-      {{- remove_files(none, task_list, files_to_remove, task_name) }}
+    {% if 'pbalign' in sample.aligners %}
+      {% set task %}pbalign_{{ sample.name }}{% endset %}
+      {% do task_list.append(task) %}
+    {% endif %}
+
+    {{ add_sample_input_paths(sample, input_files_to_remove, convert_to_fastq=('minimap2' in sample.aligners or assembly.enabled), longread=true) }}
+
+    {% set input_task_list = task_list %}
+    {% if assembly.enabled %}
+      {% set input_task_list = task_list + assembly_input_task_patterns %}
+    {% endif %}
+    {% if task_list | length > 0 %}
+      {% if files_to_remove | length > 0 %}
+        {{- remove_files(none, task_list | unique | list, files_to_remove | unique | list, sample.name ~ '_longread_dna_alignment_intermediates') }}
+      {% endif %}
+      {% if input_files_to_remove | length > 0 %}
+        {{- remove_files(none, input_task_list | unique | list, input_files_to_remove | unique | list, sample.name ~ '_longread_dna_datafiles') }}
+      {% endif %}
     {% endif %}
   {% endfor %}
 
 {% endmacro %}
-

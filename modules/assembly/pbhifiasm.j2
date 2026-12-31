@@ -93,7 +93,7 @@
 {% endmacro %}
 
 
-{% macro pbhifiasm_route(sample) %}
+{% macro pblab(sample) %}
 
 {#
 # pbhifiasm assembly route (pblab workflow B)
@@ -163,7 +163,7 @@
 {% set lifted_bam %}{{ results_dir }}/{{ prefix }}.lifted.bam{% endset %}
 
 {% if read_inputs | length > 1 %}
-- name: pbhifiasm_route_merge_reads_{{ sample.name }}
+- name: pblab_merge_reads_{{ sample.name }}
   input:
     {% for file in read_inputs %}
     - {{ file }}
@@ -198,7 +198,7 @@
     {% endif %}
 {% endif %}
 
-- name: pbhifiasm_route_{{ sample.name }}
+- name: pblab_pbhifiasm_{{ sample.name }}
   reset: predecessors
   input:
     - {{ reads_arg }}
@@ -229,7 +229,7 @@
     done
 
 {% for haplotype, hap_fasta, hap_bam in [('hap1', haplotype1_assembly, haplotype1_bam), ('hap2', haplotype2_assembly, haplotype2_bam)] %}
-- name: pbalign_contig_align_{{ sample.name }}_{{ haplotype }}
+- name: pblab_pbalign_contig_align_{{ sample.name }}_{{ haplotype }}
   input:
     - {{ constants.grandcanyon[reference].reference_fasta }}
     - {{ constants.grandcanyon[reference].pbalign_contig_index }}
@@ -258,7 +258,7 @@
 
 {% endfor %}
 
-- name: pbalign_contig_index_{{ sample.name }}
+- name: pblab_pbalign_contig_index_{{ sample.name }}
   input:
     - {{ haplotype1_assembly }}
     - {{ haplotype2_assembly }}
@@ -283,7 +283,7 @@
       {{ contigs_fasta }} \
       {{ contigs_index }}
 
-- name: pbalign_lift_{{ sample.name }}
+- name: pblab_pbalign_lift_{{ sample.name }}
   input:
     - {{ constants.grandcanyon[reference].reference_fasta }}
     - {{ constants.grandcanyon[reference].pbalign_index }}
@@ -316,7 +316,7 @@
       {{ reads_arg }} \
       {{ lifted_bam }}
 
-{{- pbdv(sample, 'pbalign_lift', bam=lifted_bam) }}
+{{- pbdv(sample, 'pblab', bam=lifted_bam) }}
 
 {% endif %}
 {% endif %}

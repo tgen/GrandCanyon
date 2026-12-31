@@ -22,7 +22,7 @@
 
 {# PacBio Hifi reads are consistently between 10kb and 30 kb, and therefore it does not need chopping #}
 {% if ont_list | length > 0 and input_config in ('mixed') %}
-- name: prep_hifiasm_input_{{ input.project }}
+- name: hifiasm_prep_input_{{ input.project }}
   reset: predecessors
   input:
     {% for file in ont_list %}
