@@ -26,31 +26,31 @@
 
   {% set sample_name_string %}{{ sample.name }}_{{ sample_lb }}{% endset %}
 
-  {% set baseQuality_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_baseQualityYield_summary.tsv{% endset %}
-  {% set baseQuality_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_baseQualityYield_summary.json{% endset %}
+  {% set baseQuality_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_baseQualityYield_summary.tsv{% endset %}
+  {% set baseQuality_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_baseQualityYield_summary.json{% endset %}
 
-  {% set coverage_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_coverage_summary.tsv{% endset %}
-  {% set coverage_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_coverage_summary.json{% endset %}
+  {% set coverage_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_coverage_summary.tsv{% endset %}
+  {% set coverage_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_coverage_summary.json{% endset %}
 
-  {% set summaryNumbers_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_summaryNumbers_summary.tsv{% endset %}
-  {% set summaryNumbers_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_summaryNumbers_summary.json{% endset %}
+  {% set summaryNumbers_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_summaryNumbers_summary.tsv{% endset %}
+  {% set summaryNumbers_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_summaryNumbers_summary.json{% endset %}
 
-  {% set insertSize_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_insertSize_summary.tsv{% endset %}
-  {% set insertSize_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram_samtools_insertSize_summary.json{% endset %}
+  {% set insertSize_output %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_insertSize_summary.tsv{% endset %}
+  {% set insertSize_output_json %}{{ results_dir }}/{{ sample_name_string }}.{{ aligner }}.cram.samtools_insertSize_summary.json{% endset %}
 
 {% if bam_level is sameas true %}
 
-  {% set bam_level_baseQuality_output %}{{ results_dir }}/{{ bam|basename }}_samtools_baseQualityYield_summary.tsv{% endset %}
-  {% set bam_level_baseQuality_output_json %}{{ results_dir }}/{{ bam|basename }}_samtools_baseQualityYield_summary.json{% endset %}
+  {% set bam_level_baseQuality_output %}{{ results_dir }}/{{ bam|basename }}.samtools_baseQualityYield_summary.tsv{% endset %}
+  {% set bam_level_baseQuality_output_json %}{{ results_dir }}/{{ bam|basename }}.samtools_baseQualityYield_summary.json{% endset %}
 
-  {% set bam_level_coverage_output %}{{ results_dir }}/{{ bam|basename }}_samtools_coverage_summary.tsv{% endset %}
-  {% set bam_level_coverage_output_json %}{{ results_dir }}/{{ bam|basename }}_samtools_coverage_summary.json{% endset %}
+  {% set bam_level_coverage_output %}{{ results_dir }}/{{ bam|basename }}.samtools_coverage_summary.tsv{% endset %}
+  {% set bam_level_coverage_output_json %}{{ results_dir }}/{{ bam|basename }}.samtools_coverage_summary.json{% endset %}
 
-  {% set bam_level_summaryNumbers_output %}{{ results_dir }}/{{ bam|basename }}_samtools_summaryNumbers_summary.tsv{% endset %}
-  {% set bam_level_summaryNumbers_output_json %}{{ results_dir }}/{{ bam|basename }}_samtools_summaryNumbers_summary.json{% endset %}
+  {% set bam_level_summaryNumbers_output %}{{ results_dir }}/{{ bam|basename }}.samtools_summaryNumbers_summary.tsv{% endset %}
+  {% set bam_level_summaryNumbers_output_json %}{{ results_dir }}/{{ bam|basename }}.samtools_summaryNumbers_summary.json{% endset %}
 
-  {% set bam_level_insertSize_output %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram_samtools_insertSize_summary.tsv{% endset %}
-  {% set bam_level_insertSize_output_json %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram_samtools_insertSize_summary.json{% endset %}
+  {% set bam_level_insertSize_output %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram.samtools_insertSize_summary.tsv{% endset %}
+  {% set bam_level_insertSize_output_json %}{{ results_dir }}/{{ sample.name }}.{{ aligner }}.cram.samtools_insertSize_summary.json{% endset %}
 
 {% endif %}
 
@@ -108,9 +108,9 @@
     {% endif %}
     - {{ reference_fasta }}
   output:
-    - {{ results_dir }}/{{ bam|basename }}.cramstats.txt
+    - {{ results_dir }}/{{ bam|basename }}.samtools_stats.txt
     {% if libraryCount == 1 %}
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.cramstats.txt
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_stats.txt
     {% endif %}
   {% if bam_level is sameas false %}
   reset: predecessors
@@ -148,52 +148,52 @@
       {% endif %}
       --reference {{ reference_fasta }} \
       {{ bam }} \
-      > {{ results_dir }}/{{ bam|basename }}.cramstats.txt
+      > {{ results_dir }}/{{ bam|basename }}.samtools_stats.txt
 
     {% if libraryCount == 1 %}
-      cp {{ results_dir }}/{{ bam|basename }}.cramstats.txt {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.cramstats.txt
+      cp {{ results_dir }}/{{ bam|basename }}.samtools_stats.txt {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_stats.txt
     {% endif %}
 
 - name: process_samtools_stats_{{ task }}
   tags: [{{ sample.gltype }}, quality_control, stats, samtools_stats, {{ sample.name }}]
   methods: Quality control metrics for {{ sample.name }} ({{ aligner }}) were generated with samtools stats.
   input:
-    - {{ results_dir }}/{{ bam|basename }}.cramstats.txt
+    - {{ results_dir }}/{{ bam|basename }}.samtools_stats.txt
     {% if libraryCount == 1 %}
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.cramstats.txt
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_stats.txt
     {% endif %}
   output:
-    - {{ results_dir }}/{{ bam|basename }}_samtools_baseQualityYield_summary.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_coverage_summary.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_summaryNumbers_summary.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_insertSize_summary.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_baseDistribution_linePlot.png
-    - {{ results_dir }}/{{ bam|basename }}_samtools_baseQualityDistribution_histogram.png
-    - {{ results_dir }}/{{ bam|basename }}_samtools_baseQualityDistribution_histogram.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_coverage_histogram.png
-    - {{ results_dir }}/{{ bam|basename }}_samtools_coverage_histogram.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_gcDepth_histogram.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_gcDepth_plot.png
-    - {{ results_dir }}/{{ bam|basename }}_samtools_indelDistByCycle_linePlot.png
-    - {{ results_dir }}/{{ bam|basename }}_samtools_indelSize_linePlot.png
-    - {{ results_dir }}/{{ bam|basename }}_samtools_meanBaseQualityByCycle_histogram.tsv
-    - {{ results_dir }}/{{ bam|basename }}_samtools_meanBaseQualityByCycle_lineplot.png
+    - {{ results_dir }}/{{ bam|basename }}.samtools_baseQualityYield_summary.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_coverage_summary.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_summaryNumbers_summary.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_insertSize_summary.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_baseDistribution_linePlot.png
+    - {{ results_dir }}/{{ bam|basename }}.samtools_baseQualityDistribution_histogram.png
+    - {{ results_dir }}/{{ bam|basename }}.samtools_baseQualityDistribution_histogram.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_coverage_histogram.png
+    - {{ results_dir }}/{{ bam|basename }}.samtools_coverage_histogram.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_gcDepth_histogram.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_gcDepth_plot.png
+    - {{ results_dir }}/{{ bam|basename }}.samtools_indelDistByCycle_linePlot.png
+    - {{ results_dir }}/{{ bam|basename }}.samtools_indelSize_linePlot.png
+    - {{ results_dir }}/{{ bam|basename }}.samtools_meanBaseQualityByCycle_histogram.tsv
+    - {{ results_dir }}/{{ bam|basename }}.samtools_meanBaseQualityByCycle_lineplot.png
     {% if libraryCount == 1 %}
     - {{ baseQuality_output }}
     - {{ coverage_output }}
     - {{ summaryNumbers_output }}
     - {{ insertSize_output }}
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_baseDistribution_linePlot.png
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_baseQualityDistribution_histogram.png
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_baseQualityDistribution_histogram.tsv
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_coverage_histogram.png
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_coverage_histogram.tsv
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_gcDepth_histogram.tsv
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_gcDepth_plot.png
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_indelDistByCycle_linePlot.png
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_indelSize_linePlot.png
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_meanBaseQualityByCycle_histogram.tsv
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram_samtools_meanBaseQualityByCycle_lineplot.png
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_baseDistribution_linePlot.png
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_baseQualityDistribution_histogram.png
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_baseQualityDistribution_histogram.tsv
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_coverage_histogram.png
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_coverage_histogram.tsv
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_gcDepth_histogram.tsv
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_gcDepth_plot.png
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_indelDistByCycle_linePlot.png
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_indelSize_linePlot.png
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_meanBaseQualityByCycle_histogram.tsv
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_meanBaseQualityByCycle_lineplot.png
     {% endif %}
   {% if bam_level is sameas false %}
   reset: predecessors
@@ -211,7 +211,7 @@
 
     # {{ required_scripts.plotSamStats_Rscript.path }} md5: {{ required_scripts.plotSamStats_Rscript.path | md5 }}
     Rscript {{ required_scripts.plotSamStats_Rscript.path }} \
-        --samtoolsStatsFile={{ bam|basename }}.cramstats.txt \
+        --samtoolsStatsFile={{ bam|basename }}.samtools_stats.txt \
         --bam={{ bam|basename }} \
         --sample={{ sample.name }} \
         --library={{ sample_lb }} \
@@ -219,10 +219,10 @@
         --platformModel={{ sample.rgpm }}
 
     {% if libraryCount == 1 %}
-      cp {{ bam|basename }}.cramstats.txt {{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.cramstats.txt
+      cp {{ bam|basename }}.samtools_stats.txt {{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_stats.txt
 
       Rscript {{ required_scripts.plotSamStats_Rscript.path }} \
-        --samtoolsStatsFile={{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.cramstats.txt \
+        --samtoolsStatsFile={{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_stats.txt \
         --bam={{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram \
         --sample={{ sample.name }} \
         --library={{ sample_lb }} \
@@ -305,9 +305,9 @@
     {% set bam_index %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram.crai{% endset %}
   {% endif %}
 
-  {% set output %}{{ results_dir }}/{{ bam|basename }}.idxstats.txt{% endset %}
-  {% set sample_lb_output %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.idxstats.txt{% endset %}
-  {% set json %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.idxstats.json{% endset %}
+  {% set output %}{{ results_dir }}/{{ bam|basename }}.samtools_idxstats.txt{% endset %}
+  {% set sample_lb_output %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_idxstats.txt{% endset %}
+  {% set json %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.samtools_idxstats.json{% endset %}
 
 
 - name: samtools_idxstats_{{ task }}
@@ -369,14 +369,14 @@
     {% set bam_index %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram.crai{% endset %}
   {% endif %}
 
-  {% set alignment_summary_metrics %}{{ results_dir }}/{{ bam|basename }}.alignment_summary_metrics{% endset %}
+  {% set alignment_summary_metrics %}{{ results_dir }}/{{ bam|basename }}.gatk_alignment_summary_metrics{% endset %}
   {% set alignment_summary_metrics_json %}{{ alignment_summary_metrics }}.json{% endset %}
 
-  {% set gc_bias_metrics %}{{ results_dir }}/{{ bam|basename }}.gc_bias.summary_metrics{% endset %}
+  {% set gc_bias_metrics %}{{ results_dir }}/{{ bam|basename }}.gatk_gc_bias.summary_metrics{% endset %}
   {% set gc_bias_metrics_json %}{{ gc_bias_metrics }}.json{% endset %}
 
-  {% set error_metrics %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.error_summary_metrics{% endset %}
-  {% set quality_yield_metrics %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_yield_metrics{% endset %}
+  {% set error_metrics %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_error_summary_metrics{% endset %}
+  {% set quality_yield_metrics %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_yield_metrics{% endset %}
   {% set error_metrics_json %}{{ error_metrics }}.json{% endset %}
   {% set quality_yield_metrics_json %}{{ quality_yield_metrics }}.json{% endset %}
 
@@ -392,34 +392,34 @@
     - {{ bam_index }}
     - {{ reference_fasta }}
   output:
-    - {{ results_dir }}/{{ bam|basename }}.alignment_summary_metrics
-    - {{ results_dir }}/{{ bam|basename }}.bait_bias_detail_metrics
-    - {{ results_dir }}/{{ bam|basename }}.bait_bias_summary_metrics
-    - {{ results_dir }}/{{ bam|basename }}.base_distribution_by_cycle_metrics
-    - {{ results_dir }}/{{ bam|basename }}.base_distribution_by_cycle.pdf
-    - {{ results_dir }}/{{ bam|basename }}.error_summary_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_alignment_summary_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_bait_bias_detail_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_bait_bias_summary_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_base_distribution_by_cycle_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_base_distribution_by_cycle.pdf
+    - {{ results_dir }}/{{ bam|basename }}.gatk_error_summary_metrics
     {% if sample.gltype not in 'rna' %}
-    - {{ results_dir }}/{{ bam|basename }}.gc_bias.detail_metrics
-    - {{ results_dir }}/{{ bam|basename }}.gc_bias.pdf
-    - {{ results_dir }}/{{ bam|basename }}.gc_bias.summary_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_gc_bias.detail_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_gc_bias.pdf
+    - {{ results_dir }}/{{ bam|basename }}.gatk_gc_bias.summary_metrics
     {% endif %}
-    - {{ results_dir }}/{{ bam|basename }}.pre_adapter_detail_metrics
-    - {{ results_dir }}/{{ bam|basename }}.pre_adapter_summary_metrics
-    - {{ results_dir }}/{{ bam|basename }}.quality_by_cycle_metrics
-    - {{ results_dir }}/{{ bam|basename }}.quality_by_cycle.pdf
-    - {{ results_dir }}/{{ bam|basename }}.quality_distribution_metrics
-    - {{ results_dir }}/{{ bam|basename }}.quality_distribution.pdf
-    - {{ results_dir }}/{{ bam|basename }}.quality_yield_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_pre_adapter_detail_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_pre_adapter_summary_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_quality_by_cycle_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_quality_by_cycle.pdf
+    - {{ results_dir }}/{{ bam|basename }}.gatk_quality_distribution_metrics
+    - {{ results_dir }}/{{ bam|basename }}.gatk_quality_distribution.pdf
+    - {{ results_dir }}/{{ bam|basename }}.gatk_quality_yield_metrics
     {% if libraryCount == 1 %}
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.base_distribution_by_cycle_metrics
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.base_distribution_by_cycle.pdf
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.error_summary_metrics
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_by_cycle_metrics
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_by_cycle.pdf
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_distribution_metrics
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_distribution.pdf
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_yield_metrics
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gc_bias.pdf
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_base_distribution_by_cycle_metrics
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_base_distribution_by_cycle.pdf
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_error_summary_metrics
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_by_cycle_metrics
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_by_cycle.pdf
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_distribution_metrics
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_distribution.pdf
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_yield_metrics
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_gc_bias.pdf
     {% endif %}
   {% if bam_level is sameas false %}
   reset: predecessors
@@ -455,17 +455,17 @@
       --PROGRAM CollectQualityYieldMetrics
 
     {% if libraryCount == 1 %}
-      cp {{ results_dir }}/{{ bam|basename }}.base_distribution_by_cycle_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.base_distribution_by_cycle_metrics
-      cp {{ results_dir }}/{{ bam|basename }}.base_distribution_by_cycle.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.base_distribution_by_cycle.pdf
-      cp {{ results_dir }}/{{ bam|basename }}.error_summary_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.error_summary_metrics
-      cp {{ results_dir }}/{{ bam|basename }}.quality_by_cycle_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_by_cycle_metrics
-      cp {{ results_dir }}/{{ bam|basename }}.quality_by_cycle.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_by_cycle.pdf
-      cp {{ results_dir }}/{{ bam|basename }}.quality_distribution_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_distribution_metrics
-      cp {{ results_dir }}/{{ bam|basename }}.quality_distribution.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_distribution.pdf
-      cp {{ results_dir }}/{{ bam|basename }}.quality_yield_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.quality_yield_metrics
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_base_distribution_by_cycle_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_base_distribution_by_cycle_metrics
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_base_distribution_by_cycle.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_base_distribution_by_cycle.pdf
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_error_summary_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_error_summary_metrics
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_quality_by_cycle_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_by_cycle_metrics
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_quality_by_cycle.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_by_cycle.pdf
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_quality_distribution_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_distribution_metrics
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_quality_distribution.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_distribution.pdf
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_quality_yield_metrics {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_quality_yield_metrics
 
       {% if sample.gltype not in 'rna' %}
-      cp {{ results_dir }}/{{ bam|basename }}.gc_bias.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gc_bias.pdf
+      cp {{ results_dir }}/{{ bam|basename }}.gatk_gc_bias.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_gc_bias.pdf
       {% endif %}
 
       {{- stats2json(sample.gltype, sample.name, task, error_metrics, error_metrics_json, "picard_error_summary_metrics", sample=sample, sample_name=sample.name, library_name=sample_lb) }}

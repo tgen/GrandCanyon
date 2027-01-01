@@ -25,7 +25,7 @@
   {% set gene_model_gtf %}{{ constants.grandcanyon[reference].gtf | basename }}{% endset %}
   {% set gene_model_prefix = gene_model_gtf.split('.')[:-1]|join('.') %}
   {% set ribo_locations %}{{ temp_dir }}/{{ gene_model_prefix }}.ribo.interval_list{% endset %}
-  {% set rna_metrics %}{{ results_dir }}/{{ bam|basename }}.rna_metrics{% endset %}
+  {% set rna_metrics %}{{ results_dir }}/{{ bam|basename }}.gatk_rna_metrics{% endset %}
   {% set rna_metrics_json %}{{ rna_metrics }}.json{% endset %}
 
 - name: gatk_collectrnaseqmetrics_{{ task }}
@@ -40,7 +40,7 @@
     - {{ rna_metrics }}
     - {{ rna_metrics }}.pdf
     {% if libraryCount == 1 %}
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.rna_metrics.pdf
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_rna_metrics.pdf
     {% endif %}
   {% if bam_level is sameas false %}
   reset: predecessors
@@ -97,7 +97,7 @@
 
     {% if libraryCount == 1 %}
     if [ -f "{{ rna_metrics }}.pdf" ]; then
-      cp {{ rna_metrics }}.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.rna_metrics.pdf
+      cp {{ rna_metrics }}.pdf {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_rna_metrics.pdf
     fi
     {% endif %}
 

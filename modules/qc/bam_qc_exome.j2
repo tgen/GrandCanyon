@@ -11,7 +11,7 @@
   {% set results_dir %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/stats{% endset %}
   {% set all_reads_file %}{{ results_dir }}/{{ bam|basename }}.all_reads.hs_metrics{% endset %}
   {% set library_file %}{{ results_dir }}/{{ bam|basename }}.library.hs_metrics{% endset %}
-  {% set output_file %}{{ results_dir }}/{{ bam|basename }}.hs_metrics{% endset %}
+  {% set output_file %}{{ results_dir }}/{{ bam|basename }}.gatk_hs_metrics{% endset %}
   {% set output_file_json %}{{ output_file }}.json{% endset %}
 
 - name: gatk_collecthsmetrics_{{ task }}

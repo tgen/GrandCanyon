@@ -17,9 +17,9 @@
     {% set bam_index %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram.crai{% endset %}
   {% endif %}
 
-  {% set output %}{{ results_dir }}/{{ bam|basename }}.wgs_metrics{% endset %}
+  {% set output %}{{ results_dir }}/{{ bam|basename }}.gatk_wgs_metrics{% endset %}
   {% if libraryCount == 1 %}
-  {% set sample_lb_output %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.wgs_metrics{% endset %}
+  {% set sample_lb_output %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_wgs_metrics{% endset %}
   {% endif %}
 
 - name: gatk_collectwgsmetrics_{{ task }}
@@ -77,9 +77,9 @@
     {% set bam %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram{% endset %}
   {% endif %}
 
-  {% set output %}{{ results_dir }}/{{ bam|basename }}.wgs_wnzc_metrics{% endset %}
-  {% set sample_lb_output %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.wgs_wnzc_metrics{% endset %}
-  {% set json %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.wgs_wnzc_metrics.json{% endset %}
+  {% set output %}{{ results_dir }}/{{ bam|basename }}.gatk_wgs_wnzc_metrics{% endset %}
+  {% set sample_lb_output %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_wgs_wnzc_metrics{% endset %}
+  {% set json %}{{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_wgs_wnzc_metrics.json{% endset %}
 
 - name: gatk_collectwgsmetricswithnonzerocoverage_{{ task }}
   tags: [{{ sample.gltype }}, quality_control, stats, gatk_CollectWgsMetricsWithNonZeroCoverage, {{ sample.name }}]
@@ -145,7 +145,7 @@
     {% set bam %}{{ sample.gltype }}/alignment/{{ aligner }}/{{ sample.name }}/{{ sample.name }}.{{ aligner }}.cram{% endset %}
   {% endif %}
 
-  {% set dna_metrics %}{{ results_dir }}/{{ bam|basename }}.wgs_raw_metrics{% endset %}
+  {% set dna_metrics %}{{ results_dir }}/{{ bam|basename }}.gatk_wgs_raw_metrics{% endset %}
 
 - name: gatk_collectrawwgsmetrics_{{ task }}
   tags: [{{ sample.gltype }}, quality_control, stats, gatk_CollectRawWgsMetrics, {{ sample.name }}]
@@ -156,7 +156,7 @@
   output:
     - {{ dna_metrics }}
     {% if libraryCount == 1 %}
-    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.wgs_raw_metrics
+    - {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_wgs_raw_metrics
     {% endif %}
   {% if bam_level is sameas false %}
   reset: predecessors
@@ -181,7 +181,7 @@
       --INCLUDE_BQ_HISTOGRAM true
 
     {% if libraryCount == 1 %}
-      cp {{ dna_metrics }} {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.wgs_raw_metrics
+      cp {{ dna_metrics }} {{ results_dir }}/{{ sample.name }}_{{ sample_lb }}.{{ aligner }}.cram.gatk_wgs_raw_metrics
     {% endif %}
 
 {% endif %}
